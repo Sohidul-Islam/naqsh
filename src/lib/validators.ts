@@ -1,0 +1,211 @@
+import { z } from "zod";
+import { isValidBdPhone } from "./format";
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(6, "Password is required"),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(8, "New password must be at least 8 characters"),
+});
+
+export const categorySchema = z.object({
+  name: z.string().trim().min(2, "Category name must be at least 2 characters").max(80),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Slug may only contain lowercase letters, numbers, and hyphens")
+    .optional(),
+  description: z.string().trim().max(500).default(""),
+  imageUrl: z.string().trim().max(1000).nullable().optional(),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const productVariantInputSchema = z.object({
+  id: z.number().int().positive().optional(),
+  sku: z.string().trim().min(2).max(60),
+  size: z.string().trim().min(1).max(20),
+  color: z.string().trim().min(1).max(50).default("Default"),
+  priceOverride: z.coerce.number().int().min(1).max(500000).nullable().optional(),
+  stockQty: z.coerce.number().int().min(0).max(100000).default(0),
+  lowStockThreshold: z.coerce.number().int().min(0).max(10000).default(5),
+  isActive: z.boolean().default(true),
+});
+
+export const productImageInputSchema = z.object({
+  id: z.number().int().positive().optional(),
+  url: z.string().trim().min(1, "Image URL is required").max(1500),
+  kind: z.enum(["standard", "cutout", "hd", "gallery"]).default("gallery"),
+  altText: z.string().trim().max(200).default(""),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+export const productSpecSchema = z.tuple([
+  z.string().trim().min(1).max(60),
+  z.string().trim().min(1).max(200),
+]);
+
+export const productSchema = z.object({
+  name: z.string().trim().min(2, "Product name is required").max(120),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .regex(/^[a-z0-9-]+$/, "Slug may only contain lowercase letters, numbers, and hyphens")
+    .optional(),
+  sku: z.string().trim().min(2, "SKU is required").max(60),
+  type: z.string().trim().min(1).max(100).default("Panjabi"),
+  description: z.string().trim().max(3000).default(""),
+  price: z.coerce.number().int().min(1, "Price must be positive").max(500000),
+  discountPrice: z.coerce.number().int().min(1).max(500000).nullable().optional(),
+  isPublished: z.boolean().default(true),
+  isFeatured: z.boolean().default(false),
+  heroOrder: z.coerce.number().int().min(1).max(20).nullable().optional(),
+  headOffset: z.coerce.number().min(0).max(0.5).default(0.03),
+  specs: z.array(productSpecSchema).default([]),
+  categoryIds: z.array(z.coerce.number().int().positive()).default([]),
+  images: z.array(productImageInputSchema).default([]),
+  variants: z.array(productVariantInputSchema).min(1, "Add at least one variant"),
+});
+
+export const checkoutItemSchema = z.object({
+  productId: z.coerce.number().int().positive(),
+  variantId: z.coerce.number().int().positive().optional(),
+  size: z.string().trim().min(1).max(20),
+  color: z.string().trim().max(50).optional(),
+  qty: z.coerce.number().int().min(1).max(20),
+});
+
+export const createOrderSchema = z
+  .object({
+    name: z.string().trim().min(2, "Full name is required").max(80),
+    phone: z
+      .string()
+      .trim()
+      .refine(isValidBdPhone, "Enter a valid Bangladesh mobile number"),
+    email: z
+      .string()
+      .trim()
+      .email("Enter a valid email address")
+      .optional()
+      .or(z.literal("")),
+    address: z.string().trim().min(8, "Please provide a complete delivery address").max(350),
+    area: z.enum(["dhaka", "out"]),
+    note: z.string().trim().max(300).optional().or(z.literal("")),
+    pay: z.enum(["cod", "bkash", "nagad", "rocket", "upay"]),
+    sender: z.string().trim().max(25).optional().or(z.literal("")),
+    trx: z.string().trim().max(25).optional().or(z.literal("")),
+    items: z.array(checkoutItemSchema).min(1, "Your bag is empty").max(20),
+  })
+  .superRefine((data, ctx) => {
+    if (data.pay !== "cod") {
+      if (!data.sender || !isValidBdPhone(data.sender)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["sender"],
+          message: "Enter the valid mobile number you paid from",
+        });
+      }
+      if (!data.trx || !/^[A-Za-z0-9]{6,20}$/.test(data.trx)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["trx"],
+          message: "Enter a valid Transaction ID (6-20 letters/numbers)",
+        });
+      }
+    }
+  });
+
+export const updateOrderStatusSchema = z.object({
+  status: z.enum([
+    "pending",
+    "confirmed",
+    "processing",
+    "shipped",
+    "delivered",
+    "cancelled",
+    "returned",
+  ]),
+  note: z.string().trim().max(300).optional(),
+  force: z.boolean().optional(),
+});
+
+export const updatePaymentStatusSchema = z.object({
+  status: z.enum(["unpaid", "pending_verification", "paid", "failed", "refunded"]),
+  trxId: z.string().trim().max(30).optional(),
+  senderPhone: z.string().trim().max(25).optional(),
+});
+
+export const bannerSchema = z.object({
+  title: z.string().trim().min(2, "Title is required").max(160),
+  subtitle: z.string().trim().max(240).default(""),
+  description: z.string().trim().max(600).default(""),
+  imageUrl: z.string().trim().max(1500).nullable().optional(),
+  ctaText: z.string().trim().max(80).default(""),
+  ctaLink: z.string().trim().max(300).default("/shop"),
+  placement: z.enum(["hero", "drop", "promo"]).default("hero"),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const inventoryAdjustSchema = z.object({
+  variantId: z.coerce.number().int().positive(),
+  delta: z.coerce.number().int().min(-10000).max(10000).refine((v) => v !== 0, {
+    message: "Adjustment cannot be zero",
+  }),
+  reason: z.string().trim().min(2, "Provide a reason for this adjustment").max(200),
+});
+
+export const settingsUpdateSchema = z.object({
+  delivery: z
+    .object({
+      dhaka: z.coerce.number().int().min(0).max(5000),
+      out: z.coerce.number().int().min(0).max(5000),
+    })
+    .optional(),
+  payment: z
+    .object({
+      bkash: z.string().trim().max(30),
+      nagad: z.string().trim().max(30),
+      rocket: z.string().trim().max(30),
+      upay: z.string().trim().max(30),
+    })
+    .optional(),
+  contact: z
+    .object({
+      whatsapp: z.string().trim().max(30),
+      phone: z.string().trim().max(30),
+      email: z.string().trim().email(),
+      careerEmail: z.string().trim().email(),
+      ownerName: z.string().trim().max(80),
+    })
+    .optional(),
+  campaign: z
+    .object({
+      eidCountdownIso: z.string().trim().min(10).max(60),
+      collectionLabel: z.string().trim().max(80),
+      countdownNote: z.string().trim().max(240),
+    })
+    .optional(),
+  orderStatusConfig: z
+    .record(
+      z.object({
+        label: z.string().trim().min(1).max(40),
+        color: z.string().trim().min(4).max(20),
+        description: z.string().trim().max(200),
+      })
+    )
+    .optional(),
+});
+
+export const trackOrderQuerySchema = z.object({
+  orderNumber: z.string().trim().min(4, "Order number is required").max(30),
+  phone: z.string().trim().refine(isValidBdPhone, "Enter a valid mobile number"),
+});

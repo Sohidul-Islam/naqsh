@@ -1,0 +1,172 @@
+import type {
+  BannerPlacement,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  ProductImageKind,
+  ShippingArea,
+} from "@/db/schema";
+
+export interface StorefrontSettings {
+  delivery: {
+    dhaka: number;
+    out: number;
+  };
+  payment: {
+    bkash: string;
+    nagad: string;
+    rocket: string;
+    upay: string;
+  };
+  contact: {
+    whatsapp: string;
+    phone: string;
+    email: string;
+    careerEmail: string;
+    ownerName: string;
+  };
+  campaign: {
+    eidCountdownIso: string;
+    collectionLabel: string;
+    countdownNote: string;
+  };
+  orderStatusConfig: Record<
+    OrderStatus,
+    { label: string; color: string; description: string }
+  >;
+}
+
+export interface ProductImageDTO {
+  id: number;
+  url: string;
+  kind: ProductImageKind;
+  altText: string;
+  sortOrder: number;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface ProductVariantDTO {
+  id: number;
+  sku: string;
+  size: string;
+  color: string;
+  priceOverride: number | null;
+  stockQty: number;
+  lowStockThreshold: number;
+  isActive: boolean;
+}
+
+export interface CategorySummaryDTO {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  imageUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  productCount?: number;
+}
+
+export interface ProductDTO {
+  id: number;
+  name: string;
+  slug: string;
+  sku: string;
+  type: string;
+  description: string;
+  price: number;
+  discountPrice: number | null;
+  isPublished: boolean;
+  isFeatured: boolean;
+  heroOrder: number | null;
+  specs: [string, string][];
+  headOffset: number;
+  createdAt: string;
+  updatedAt: string;
+  standardImage: string | null;
+  cutoutImage: string | null;
+  hdImage: string | null;
+  totalStock: number;
+  images: ProductImageDTO[];
+  variants: ProductVariantDTO[];
+  categories: CategorySummaryDTO[];
+}
+
+export interface BannerDTO {
+  id: number;
+  title: string;
+  subtitle: string;
+  description: string;
+  imageUrl: string | null;
+  ctaText: string;
+  ctaLink: string;
+  placement: BannerPlacement;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface OrderItemDTO {
+  id: number;
+  productId: number | null;
+  variantId: number | null;
+  productNameSnapshot: string;
+  skuSnapshot: string;
+  sizeSnapshot: string;
+  colorSnapshot: string;
+  imageUrlSnapshot: string | null;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface OrderStatusHistoryDTO {
+  id: number;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  note: string | null;
+  changedByAdminId: number | null;
+  createdAt: string;
+}
+
+export interface PaymentRecordDTO {
+  id: number;
+  method: PaymentMethod;
+  amount: number;
+  senderPhone: string | null;
+  trxId: string | null;
+  status: PaymentStatus;
+  verifiedAt: string | null;
+  createdAt: string;
+}
+
+export interface OrderDetailDTO {
+  id: number;
+  orderNumber: string;
+  customerId: number | null;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string | null;
+  shippingAddress: string;
+  shippingArea: ShippingArea;
+  orderNote: string | null;
+  subtotal: number;
+  discountTotal: number;
+  shippingFee: number;
+  totalAmount: number;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  createdAt: string;
+  updatedAt: string;
+  items: OrderItemDTO[];
+  statusHistory: OrderStatusHistoryDTO[];
+  payments: PaymentRecordDTO[];
+}

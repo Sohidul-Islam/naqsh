@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from "next/server";
+import { listProducts } from "@/services/productService";
+
+export async function GET(request: NextRequest) {
+  try {
+    const sp = request.nextUrl.searchParams;
+    const sortParam = sp.get("sort");
+    const sort =
+      sortParam === "price_asc" ||
+      sortParam === "price_desc" ||
+      sortParam === "featured" ||
+      sortParam === "name" ||
+      sortParam === "newest"
+        ? sortParam
+        : "featured";
+
+    const data = await listProducts({
+      search: sp.get("search") || undefined,
+      categorySlug: sp.get("category") || undefined,
+      publishedOnly: true,
+      featuredOnly: sp.get("featured") === "true",
+      sort,
+      page: Number(sp.get("page") || 1),
+      pageSize: Number(sp.get("pageSize") || 12),
+    });
+
+    return NextResponse.json({ ok: true, data });
+  } catch (err) {
+    console.error("GET /api/products error:", err);
+    return NextResponse.json(
+      { ok: false, error: "Failed to load products" },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,11 @@
+# Apache / cPanel only (Netlify ignores this file)
+RewriteEngine On
+RewriteRule ^api/order/?$ api/order.php [L,QSA]
+<FilesMatch "^(config\.sample\.php|README\.txt)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
