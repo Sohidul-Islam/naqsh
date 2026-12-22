@@ -195,6 +195,21 @@ export default function AdminSettingsPage() {
               />
             </div>
             <div className="adm-field">
+              <label>Facebook Page URL</label>
+              <input
+                type="url"
+                className="adm-input"
+                placeholder="https://www.facebook.com/naqsh.original"
+                value={settings.contact.facebookUrl || ""}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    contact: { ...settings.contact, facebookUrl: e.target.value },
+                  })
+                }
+              />
+            </div>
+            <div className="adm-field">
               <label>Eid Countdown Target (ISO Date)</label>
               <input
                 className="adm-input"

@@ -24,6 +24,7 @@ export interface StorefrontSettings {
     email: string;
     careerEmail: string;
     ownerName: string;
+    facebookUrl: string;
   };
   campaign: {
     eidCountdownIso: string;

@@ -351,6 +351,15 @@ export function StoreShell({
           <a href={`mailto:${settings.contact.email}`}>
             Email us: {settings.contact.email}
           </a>
+          {settings.contact.facebookUrl && (
+            <a
+              href={settings.contact.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Facebook
+            </a>
+          )}
         </p>
         <p className="own">
           <span>{settings.contact.ownerName}</span>

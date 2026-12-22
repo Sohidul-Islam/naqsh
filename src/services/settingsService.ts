@@ -21,6 +21,7 @@ export const DEFAULT_STORE_SETTINGS: StorefrontSettings = {
     email: "naqshbd.org.bd@gmail.com",
     careerEmail: "naqshbd.org.bd@gmail.com",
     ownerName: "K.A.H Pavel",
+    facebookUrl: "https://www.facebook.com/naqsh.original",
   },
   campaign: {
     eidCountdownIso: "2027-03-09T18:00:00.000Z",

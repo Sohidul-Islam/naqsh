@@ -185,6 +185,7 @@ export const settingsUpdateSchema = z.object({
       email: z.string().trim().email(),
       careerEmail: z.string().trim().email(),
       ownerName: z.string().trim().max(80),
+      facebookUrl: z.string().trim().url().or(z.literal("")).optional(),
     })
     .optional(),
   campaign: z

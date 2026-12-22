@@ -37,7 +37,13 @@ export async function PATCH(request: NextRequest) {
     const updated = await updateStoreSettings({
       delivery: parsed.data.delivery,
       payment: parsed.data.payment,
-      contact: parsed.data.contact,
+      contact: parsed.data.contact
+        ? {
+            ...current.contact,
+            ...parsed.data.contact,
+            facebookUrl: parsed.data.contact.facebookUrl ?? current.contact.facebookUrl,
+          }
+        : undefined,
       campaign: parsed.data.campaign,
       orderStatusConfig: parsed.data.orderStatusConfig
         ? {
