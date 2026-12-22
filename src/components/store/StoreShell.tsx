@@ -103,7 +103,7 @@ export function StoreShell({
     return () => window.removeEventListener("scroll", onScroll);
   }, [isCheckout]);
 
-  // Custom luxury cursor & magnetic button hover (on-demand rAF, 0% idle CPU)
+  // Silky-smooth GPU-only cursor halo (keeps instant native pointer, 0% idle CPU)
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
@@ -111,15 +111,22 @@ export function StoreShell({
     let py = -1e4;
     let kx = 0;
     let ky = 0;
+    let targetScale = 1;
+    let currentScale = 1;
     let rafId = 0;
 
     const tick = () => {
       rafId = 0;
       if (px <= -9e3 || !curRef.current) return;
-      kx += (px - kx) * 0.2;
-      ky += (py - ky) * 0.2;
-      curRef.current.style.transform = `translate3d(${kx}px,${ky}px,0)`;
-      if (Math.abs(px - kx) >= 0.2 || Math.abs(py - ky) >= 0.2) {
+      kx += (px - kx) * 0.38;
+      ky += (py - ky) * 0.38;
+      currentScale += (targetScale - currentScale) * 0.28;
+      curRef.current.style.transform = `translate3d(${kx.toFixed(1)}px,${ky.toFixed(1)}px,0) scale(${currentScale.toFixed(3)})`;
+      if (
+        Math.abs(px - kx) >= 0.25 ||
+        Math.abs(py - ky) >= 0.25 ||
+        Math.abs(targetScale - currentScale) >= 0.01
+      ) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -129,65 +136,53 @@ export function StoreShell({
     };
 
     const onMove = (e: PointerEvent) => {
-      const mouse = e.pointerType === "mouse";
-      if (!mouse) return;
+      if (e.pointerType !== "mouse") return;
       px = e.clientX;
       py = e.clientY;
-      document.documentElement.classList.add("has-cur");
       const cur = curRef.current;
-      const dot = dotRef.current;
-      if (cur && dot) {
-        cur.style.opacity = "1";
-        dot.style.opacity = "1";
-        dot.style.transform = `translate3d(${px}px,${py}px,0)`;
-        if (!kx && !ky) {
-          kx = px;
-          ky = py;
-        }
-        const target = e.target as HTMLElement | null;
-        const hot = target?.closest?.("[data-cur]") as HTMLElement | null;
-        const label = hot?.dataset.cur || "";
-        cur.classList.toggle("big", Boolean(hot));
-        cur.classList.toggle(
-          "link",
-          !hot && Boolean(target?.closest?.("a,button,[data-act],.rv"))
-        );
-        const span = cur.firstElementChild;
-        if (span && span.textContent !== label) span.textContent = label;
-        cur.classList.toggle("off", Boolean(target?.closest?.("input,textarea,select")));
+      if (!cur) return;
+      if (!kx && !ky) {
+        kx = px;
+        ky = py;
       }
-      const b = (e.target as HTMLElement | null)?.closest?.(".btn") as HTMLElement | null;
-      if (b) {
-        const r = b.getBoundingClientRect();
-        b.style.translate = `${((e.clientX - r.left - r.width / 2) * 0.16).toFixed(1)}px ${((e.clientY - r.top - r.height / 2) * 0.26).toFixed(1)}px`;
-      }
+      cur.style.opacity = "1";
+      const target = e.target as HTMLElement | null;
+      const hot = target?.closest?.("[data-cur]") as HTMLElement | null;
+      const isLink = !hot && Boolean(target?.closest?.("a,button,[data-act],.rv"));
+      const label = hot?.dataset.cur || "";
+      targetScale = hot ? 2.05 : isLink ? 1.45 : 1;
+      cur.classList.toggle("big", Boolean(hot));
+      cur.classList.toggle("link", isLink);
+      const span = cur.firstElementChild;
+      if (span && span.textContent !== label) span.textContent = label;
+      cur.classList.toggle("off", Boolean(target?.closest?.("input,textarea,select")));
       scheduleTick();
     };
-    const onOut = (e: PointerEvent) => {
-      const b = (e.target as HTMLElement | null)?.closest?.(".btn") as HTMLElement | null;
-      if (b && !b.contains(e.relatedTarget as Node | null)) b.style.translate = "";
+    const onDown = () => {
+      targetScale = Math.max(0.85, targetScale * 0.88);
+      scheduleTick();
     };
-    const onDown = () => curRef.current?.classList.add("down");
-    const onUp = () => curRef.current?.classList.remove("down");
+    const onUp = () => {
+      if (curRef.current?.classList.contains("big")) targetScale = 2.05;
+      else if (curRef.current?.classList.contains("link")) targetScale = 1.45;
+      else targetScale = 1;
+      scheduleTick();
+    };
     const onLeave = () => {
       if (curRef.current) curRef.current.style.opacity = "0";
-      if (dotRef.current) dotRef.current.style.opacity = "0";
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
-    document.addEventListener("pointerout", onOut);
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerout", onOut);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
       document.documentElement.removeEventListener("pointerleave", onLeave);
-      document.documentElement.classList.remove("has-cur");
     };
   }, []);
 
