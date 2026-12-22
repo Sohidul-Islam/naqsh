@@ -26,7 +26,15 @@ export default async function CategoryPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ search?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{
+    search?: string;
+    sort?: string;
+    page?: string;
+    size?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    inStock?: string;
+  }>;
 }) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -34,6 +42,10 @@ export default async function CategoryPage({
   if (!category) notFound();
 
   const search = sp.search || "";
+  const size = sp.size?.trim().toUpperCase() || "";
+  const minPrice = sp.minPrice && Number(sp.minPrice) > 0 ? Number(sp.minPrice) : undefined;
+  const maxPrice = sp.maxPrice && Number(sp.maxPrice) > 0 ? Number(sp.maxPrice) : undefined;
+  const inStockOnly = sp.inStock === "true";
   const sort =
     sp.sort === "price_asc" ||
     sp.sort === "price_desc" ||
@@ -48,15 +60,19 @@ export default async function CategoryPage({
     listProducts({
       categorySlug: slug,
       search: search || undefined,
+      size: size || undefined,
+      minPrice,
+      maxPrice,
+      inStockOnly,
       sort,
       page,
-      pageSize: 12,
+      pageSize: 8,
       publishedOnly: true,
     }).catch(() => ({
       items: [],
       total: 0,
       page,
-      pageSize: 12,
+      pageSize: 8,
       totalPages: 0,
     })),
   ]);
@@ -71,6 +87,10 @@ export default async function CategoryPage({
       activeCategorySlug={slug}
       initialSearch={search}
       initialSort={sort}
+      initialSize={size}
+      initialMinPrice={minPrice}
+      initialMaxPrice={maxPrice}
+      initialInStock={inStockOnly}
       productsData={productsData}
       basePath={`/category/${slug}`}
     />

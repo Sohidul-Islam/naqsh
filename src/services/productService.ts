@@ -25,6 +25,10 @@ import type {
 export interface ProductQueryOptions {
   search?: string;
   categorySlug?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  size?: string;
+  inStockOnly?: boolean;
   publishedOnly?: boolean;
   featuredOnly?: boolean;
   sort?: "newest" | "price_asc" | "price_desc" | "featured" | "name";
@@ -243,6 +247,36 @@ export async function listProducts(
         links.map((l) => l.productId)
       )
     );
+  }
+
+  if (options.minPrice != null && Number.isFinite(options.minPrice) && options.minPrice > 0) {
+    conditions.push(
+      sql`coalesce(${schema.products.discountPrice}, ${schema.products.price}) >= ${Math.floor(options.minPrice)}`
+    );
+  }
+  if (options.maxPrice != null && Number.isFinite(options.maxPrice) && options.maxPrice > 0) {
+    conditions.push(
+      sql`coalesce(${schema.products.discountPrice}, ${schema.products.price}) <= ${Math.floor(options.maxPrice)}`
+    );
+  }
+
+  if (options.size?.trim() || options.inStockOnly) {
+    const varConds: SQL[] = [eq(schema.productVariants.isActive, true)];
+    if (options.size?.trim()) {
+      varConds.push(eq(schema.productVariants.size, options.size.trim().toUpperCase()));
+    }
+    if (options.inStockOnly) {
+      varConds.push(sql`${schema.productVariants.stockQty} > 0`);
+    }
+    const matchingVars = await db
+      .select({ productId: schema.productVariants.productId })
+      .from(schema.productVariants)
+      .where(and(...varConds));
+    const matchedIds = Array.from(new Set(matchingVars.map((v) => v.productId)));
+    if (matchedIds.length === 0) {
+      return { items: [], total: 0, page, pageSize, totalPages: 0 };
+    }
+    conditions.push(inArray(schema.products.id, matchedIds));
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;

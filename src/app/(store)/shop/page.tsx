@@ -8,16 +8,29 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Shop Collection | NAQSH",
-  description: "Explore the complete NAQSH collection of premium Panjabi, Kurta Pajama, and Pathani designs.",
+  description:
+    "Explore the complete NAQSH collection of premium Panjabi, Kurta Pajama, and Pathani designs.",
 };
 
 export default async function ShopPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{
+    search?: string;
+    sort?: string;
+    page?: string;
+    size?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    inStock?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const search = sp.search || "";
+  const size = sp.size?.trim().toUpperCase() || "";
+  const minPrice = sp.minPrice && Number(sp.minPrice) > 0 ? Number(sp.minPrice) : undefined;
+  const maxPrice = sp.maxPrice && Number(sp.maxPrice) > 0 ? Number(sp.maxPrice) : undefined;
+  const inStockOnly = sp.inStock === "true";
   const sort =
     sp.sort === "price_asc" ||
     sp.sort === "price_desc" ||
@@ -31,15 +44,19 @@ export default async function ShopPage({
     listCategories({ activeOnly: true }).catch(() => []),
     listProducts({
       search: search || undefined,
+      size: size || undefined,
+      minPrice,
+      maxPrice,
+      inStockOnly,
       sort,
       page,
-      pageSize: 12,
+      pageSize: 8,
       publishedOnly: true,
     }).catch(() => ({
       items: [],
       total: 0,
       page,
-      pageSize: 12,
+      pageSize: 8,
       totalPages: 0,
     })),
   ]);
@@ -51,6 +68,10 @@ export default async function ShopPage({
       categories={categories}
       initialSearch={search}
       initialSort={sort}
+      initialSize={size}
+      initialMinPrice={minPrice}
+      initialMaxPrice={maxPrice}
+      initialInStock={inStockOnly}
       productsData={productsData}
       basePath="/shop"
     />

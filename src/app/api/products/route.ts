@@ -14,9 +14,18 @@ export async function GET(request: NextRequest) {
         ? sortParam
         : "featured";
 
+    const rawMin = sp.get("minPrice");
+    const rawMax = sp.get("maxPrice");
+    const minPrice = rawMin && Number(rawMin) > 0 ? Number(rawMin) : undefined;
+    const maxPrice = rawMax && Number(rawMax) > 0 ? Number(rawMax) : undefined;
+
     const data = await listProducts({
       search: sp.get("search") || undefined,
       categorySlug: sp.get("category") || undefined,
+      minPrice,
+      maxPrice,
+      size: sp.get("size") || undefined,
+      inStockOnly: sp.get("inStock") === "true",
       publishedOnly: true,
       featuredOnly: sp.get("featured") === "true",
       sort,
