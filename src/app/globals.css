@@ -189,12 +189,12 @@ a.ar{display:block;color:inherit}.card .im{display:block}.card h3 a{text-decorat
 .ar.cut,.pv.cut{--ap:13%;aspect-ratio:2/3;filter:none;overflow:visible}
 .ar:nth-child(1),.ar:nth-child(5){--dim:brightness(.85)}.ar:nth-child(2),.ar:nth-child(4){--dim:brightness(.94)}
 .im.cut .ab{position:absolute;left:0;right:0;top:var(--ap);bottom:0;z-index:1;pointer-events:none;filter:drop-shadow(0 22px 26px rgba(0,0,0,.45))}
-.im.cut .bk{position:absolute;inset:0;clip-path:url(#og);overflow:hidden;background:radial-gradient(85% 58% at 50% 18%,#b6b8a8 0%,#6f7769 46%,#1c2c28 100%),#263834}
-.im.cut .bk::before{content:"";position:absolute;inset:-8%;background:radial-gradient(60% 40% at 50% 14%,rgba(255,255,255,.2),transparent 70%),radial-gradient(55% 30% at 50% 100%,rgba(0,0,0,.28),transparent 75%);translate:calc(var(--tx,0)*-3px) calc(var(--ty,0)*-2px);will-change:translate}
+.im.cut .bk{position:absolute;inset:0;clip-path:url(#og);overflow:hidden;background:radial-gradient(85% 58% at 50% 18%,#334a42 0%,#182f29 50%,#0a1916 100%),#0e201c}
+.im.cut .bk::before{content:"";position:absolute;inset:-8%;background:radial-gradient(60% 40% at 50% 14%,rgba(230,204,147,.16),transparent 70%),radial-gradient(55% 30% at 50% 100%,rgba(0,0,0,.28),transparent 75%);translate:calc(var(--tx,0)*-3px) calc(var(--ty,0)*-2px);will-change:translate}
 .im.cut .bk::after{content:"";position:absolute;inset:0;background:radial-gradient(46% 30% at 50% 17%,rgba(217,194,143,.3),transparent 72%);opacity:calc(.4 + .6*var(--go,0))}
 .im.cut .md{position:absolute;inset:0;z-index:3;pointer-events:none;clip-path:inset(-90% 0 0 0)}
-.im.cut img.mi{position:absolute;bottom:0;left:50%;display:block;width:auto;max-width:none;height:var(--ih,102%);aspect-ratio:2/3;object-fit:fill;object-position:50% 50%;clip-path:none;transform-origin:50% 100%;translate:calc(-50% + var(--tx,0)*-7px) calc(var(--ty,0)*-3px - var(--go,0)*10px);scale:calc(1 + .04*var(--go,0));will-change:translate,scale;filter:var(--dim,) drop-shadow(0 0 1px rgba(217,194,143,.6)) drop-shadow(0 0 12px rgba(217,194,143,.17)) drop-shadow(0 18px 20px rgba(0,0,0,.5))}
-.im.cut .fd{position:absolute;left:0;right:0;bottom:0;height:20%;z-index:4;pointer-events:none;background:linear-gradient(0deg,rgba(47,53,51,.92),rgba(47,53,51,0))}
+.im.cut img.mi{position:absolute;bottom:0;left:50%;display:block;width:auto;max-width:none;height:var(--ih,102%);aspect-ratio:2/3;object-fit:fill;object-position:50% 50%;clip-path:none;transform-origin:50% 100%;translate:calc(-50% + var(--tx,0)*-7px) calc(var(--ty,0)*-3px - var(--go,0)*10px);scale:calc(1 + .04*var(--go,0));will-change:translate,scale;filter:var(--dim,) drop-shadow(0 18px 22px rgba(0,0,0,.46))}
+.im.cut .fd{position:absolute;left:0;right:0;bottom:0;height:20%;z-index:4;pointer-events:none;background:linear-gradient(0deg,rgba(10,25,22,.96),rgba(10,25,22,0))}
 @keyframes rise{from{opacity:0;translate:-50% 26px;scale:.96}}
 @media(hover:none){.card.seen .im.cut img.mi{animation:rise 1.1s cubic-bezier(.2,.7,.2,1) backwards}}
 @media(hover:none) and (prefers-reduced-motion:no-preference){.js .card.rise:not(.seen) .im.cut img.mi{opacity:0}}
