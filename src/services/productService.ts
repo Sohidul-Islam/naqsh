@@ -9,8 +9,10 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import { getDb, isDatabaseConfigured, schema } from "@/db";
+import { unstable_cache } from "next/cache";
+import { getDb, getHttpDb, isDatabaseConfigured, schema } from "@/db";
 import type { ProductImageKind } from "@/db/schema";
+import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 import { slugify } from "@/lib/format";
 import type {
   CategorySummaryDTO,
@@ -67,7 +69,7 @@ async function hydrateProducts(
   productRows: (typeof schema.products.$inferSelect)[]
 ): Promise<ProductDTO[]> {
   if (productRows.length === 0) return [];
-  const db = getDb();
+  const db = getHttpDb();
   const ids = productRows.map((p) => p.id);
 
   const [imgRows, varRows, catRows] = await Promise.all([
@@ -198,7 +200,7 @@ export async function listProducts(
     return { items: [], total: 0, page, pageSize, totalPages: 0 };
   }
 
-  const db = getDb();
+  const db = getHttpDb();
   const conditions: SQL[] = [];
 
   if (options.publishedOnly) {
@@ -295,7 +297,7 @@ export async function listProducts(
 
 export async function getHeroProducts(): Promise<ProductDTO[]> {
   if (!isDatabaseConfigured()) return [];
-  const db = getDb();
+  const db = getHttpDb();
   const rows = await db
     .select()
     .from(schema.products)
@@ -305,12 +307,19 @@ export async function getHeroProducts(): Promise<ProductDTO[]> {
   return hydrateProducts(rows);
 }
 
+export const getCachedFeaturedProducts = unstable_cache(
+  async () =>
+    listProducts({ publishedOnly: true, sort: "featured", pageSize: 20 }),
+  ["featured-products"],
+  { revalidate: 60, tags: [CACHE_TAGS.products] }
+);
+
 export async function getProductBySlug(
   slug: string,
   options?: { publishedOnly?: boolean }
 ): Promise<ProductDTO | null> {
   if (!isDatabaseConfigured()) return null;
-  const db = getDb();
+  const db = getHttpDb();
   const conditions = [eq(schema.products.slug, slug)];
   if (options?.publishedOnly) {
     conditions.push(eq(schema.products.isPublished, true));
@@ -414,6 +423,7 @@ export async function createProduct(input: ProductInput): Promise<ProductDTO> {
 
   const hydrated = await getProductById(productId);
   if (!hydrated) throw new Error("Failed to load created product");
+  invalidateCacheTag(CACHE_TAGS.products);
   return hydrated;
 }
 
@@ -527,6 +537,7 @@ export async function updateProduct(
     }
   });
 
+  invalidateCacheTag(CACHE_TAGS.products);
   return getProductById(id);
 }
 
@@ -536,5 +547,6 @@ export async function deleteProduct(id: number): Promise<boolean> {
     .delete(schema.products)
     .where(eq(schema.products.id, id))
     .returning({ id: schema.products.id });
+  invalidateCacheTag(CACHE_TAGS.products);
   return deleted.length > 0;
 }

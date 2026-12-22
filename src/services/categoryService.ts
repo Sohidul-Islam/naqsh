@@ -1,14 +1,16 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { getDb, isDatabaseConfigured, schema } from "@/db";
+import { unstable_cache } from "next/cache";
+import { getDb, getHttpDb, isDatabaseConfigured, schema } from "@/db";
+import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 import { slugify } from "@/lib/format";
 import type { CategorySummaryDTO } from "@/lib/types";
 
-export async function listCategories(options?: {
+async function queryCategories(options?: {
   activeOnly?: boolean;
 }): Promise<CategorySummaryDTO[]> {
   if (!isDatabaseConfigured()) return [];
 
-  const db = getDb();
+  const db = getHttpDb();
   const rows = await db
     .select({
       id: schema.categories.id,
@@ -32,9 +34,23 @@ export async function listCategories(options?: {
   return rows;
 }
 
+const getCachedActiveCategories = unstable_cache(
+  async () => queryCategories({ activeOnly: true }),
+  ["active-categories"],
+  { revalidate: 60, tags: [CACHE_TAGS.categories] }
+);
+
+export async function listCategories(options?: {
+  activeOnly?: boolean;
+}): Promise<CategorySummaryDTO[]> {
+  if (!isDatabaseConfigured()) return [];
+  if (options?.activeOnly) return getCachedActiveCategories();
+  return queryCategories(options);
+}
+
 export async function getCategoryBySlug(slug: string): Promise<CategorySummaryDTO | null> {
   if (!isDatabaseConfigured()) return null;
-  const db = getDb();
+  const db = getHttpDb();
   const [row] = await db
     .select()
     .from(schema.categories)
@@ -88,6 +104,7 @@ export async function createCategory(input: {
     })
     .returning();
 
+  invalidateCacheTag(CACHE_TAGS.categories);
   return { ...created, productCount: 0 };
 }
 
@@ -120,6 +137,7 @@ export async function updateCategory(
     .where(eq(schema.categories.id, id))
     .returning();
 
+  invalidateCacheTag(CACHE_TAGS.categories);
   return updated ?? null;
 }
 
@@ -129,5 +147,6 @@ export async function deleteCategory(id: number): Promise<boolean> {
     .delete(schema.categories)
     .where(eq(schema.categories.id, id))
     .returning({ id: schema.categories.id });
+  invalidateCacheTag(CACHE_TAGS.categories);
   return deleted.length > 0;
 }

@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 
 export async function listInventory(options: {
   search?: string;
@@ -120,6 +121,7 @@ export async function adjustInventory(params: {
       })
       .returning();
 
+    invalidateCacheTag(CACHE_TAGS.products);
     return {
       variantId: params.variantId,
       previousQty: variant.stockQty,

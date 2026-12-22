@@ -79,43 +79,66 @@ export function StoreShell({
     return () => document.body.classList.remove("ckv");
   }, [isCheckout]);
 
-  // Header hide on scroll + scroll progress hairline
+  // Header hide on scroll + scroll progress hairline (rAF-throttled)
   useEffect(() => {
     let lastY = window.scrollY;
+    let ticking = false;
     const onScroll = () => {
-      const y = window.scrollY;
-      if (isCheckout || y < 120 || y < lastY - 6) setHeaderHidden(false);
-      else if (y > lastY + 6) setHeaderHidden(true);
-      lastY = y;
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        if (isCheckout || y < 120 || y < lastY - 6) setHeaderHidden(false);
+        else if (y > lastY + 6) setHeaderHidden(true);
+        lastY = y;
 
-      if (progRef.current) {
-        const h = document.documentElement.scrollHeight - window.innerHeight;
-        progRef.current.style.transform = `scaleX(${h > 0 ? Math.min(1, y / h).toFixed(4) : 0})`;
-      }
+        if (progRef.current) {
+          const h = document.documentElement.scrollHeight - window.innerHeight;
+          progRef.current.style.transform = `scaleX(${h > 0 ? Math.min(1, y / h).toFixed(4) : 0})`;
+        }
+        ticking = false;
+      });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [isCheckout]);
 
-  // Custom luxury cursor & magnetic button hover
+  // Custom luxury cursor & magnetic button hover (on-demand rAF, 0% idle CPU)
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     let px = -1e4;
     let py = -1e4;
     let kx = 0;
     let ky = 0;
     let rafId = 0;
 
+    const tick = () => {
+      rafId = 0;
+      if (px <= -9e3 || !curRef.current) return;
+      kx += (px - kx) * 0.2;
+      ky += (py - ky) * 0.2;
+      curRef.current.style.transform = `translate3d(${kx}px,${ky}px,0)`;
+      if (Math.abs(px - kx) >= 0.2 || Math.abs(py - ky) >= 0.2) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const scheduleTick = () => {
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+
     const onMove = (e: PointerEvent) => {
       const mouse = e.pointerType === "mouse";
+      if (!mouse) return;
       px = e.clientX;
       py = e.clientY;
-      if (mouse) document.documentElement.classList.add("has-cur");
+      document.documentElement.classList.add("has-cur");
       const cur = curRef.current;
       const dot = dotRef.current;
       if (cur && dot) {
-        cur.style.opacity = mouse ? "1" : "0";
-        dot.style.opacity = mouse ? "1" : "0";
+        cur.style.opacity = "1";
+        dot.style.opacity = "1";
         dot.style.transform = `translate3d(${px}px,${py}px,0)`;
         if (!kx && !ky) {
           kx = px;
@@ -133,13 +156,12 @@ export function StoreShell({
         if (span && span.textContent !== label) span.textContent = label;
         cur.classList.toggle("off", Boolean(target?.closest?.("input,textarea,select")));
       }
-      if (mouse) {
-        const b = (e.target as HTMLElement | null)?.closest?.(".btn") as HTMLElement | null;
-        if (b) {
-          const r = b.getBoundingClientRect();
-          b.style.translate = `${((e.clientX - r.left - r.width / 2) * 0.16).toFixed(1)}px ${((e.clientY - r.top - r.height / 2) * 0.26).toFixed(1)}px`;
-        }
+      const b = (e.target as HTMLElement | null)?.closest?.(".btn") as HTMLElement | null;
+      if (b) {
+        const r = b.getBoundingClientRect();
+        b.style.translate = `${((e.clientX - r.left - r.width / 2) * 0.16).toFixed(1)}px ${((e.clientY - r.top - r.height / 2) * 0.26).toFixed(1)}px`;
       }
+      scheduleTick();
     };
     const onOut = (e: PointerEvent) => {
       const b = (e.target as HTMLElement | null)?.closest?.(".btn") as HTMLElement | null;
@@ -152,16 +174,6 @@ export function StoreShell({
       if (dotRef.current) dotRef.current.style.opacity = "0";
     };
 
-    const tick = () => {
-      if (px > -9e3 && curRef.current) {
-        kx += (px - kx) * 0.2;
-        ky += (py - ky) * 0.2;
-        curRef.current.style.transform = `translate3d(${kx}px,${ky}px,0)`;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerout", onOut);
     window.addEventListener("pointerdown", onDown);
@@ -169,7 +181,7 @@ export function StoreShell({
     document.documentElement.addEventListener("pointerleave", onLeave);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerout", onOut);
       window.removeEventListener("pointerdown", onDown);

@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { OrderStatus, PaymentMethod, PaymentStatus, ShippingArea } from "@/db/schema";
+import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 import {
   ALLOWED_STATUS_TRANSITIONS,
   AREA_LABELS,
@@ -296,6 +297,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 
   const order = await getOrderById(orderId);
   if (!order) throw new Error("Failed to load placed order");
+  invalidateCacheTag(CACHE_TAGS.products);
 
   // Telegram notification (non-blocking failure)
   const telegramSent = await sendOrderTelegramNotification({

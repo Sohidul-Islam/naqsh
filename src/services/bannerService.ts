@@ -1,15 +1,17 @@
 import { and, asc, eq } from "drizzle-orm";
-import { getDb, isDatabaseConfigured, schema } from "@/db";
+import { unstable_cache } from "next/cache";
+import { getDb, getHttpDb, isDatabaseConfigured, schema } from "@/db";
 import type { BannerPlacement } from "@/db/schema";
+import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 import type { BannerDTO } from "@/lib/types";
 
-export async function listBanners(options?: {
+async function queryBanners(options?: {
   activeOnly?: boolean;
   placement?: BannerPlacement;
 }): Promise<BannerDTO[]> {
   if (!isDatabaseConfigured()) return [];
 
-  const db = getDb();
+  const db = getHttpDb();
   const conditions = [];
   if (options?.activeOnly) conditions.push(eq(schema.banners.isActive, true));
   if (options?.placement) conditions.push(eq(schema.banners.placement, options.placement));
@@ -34,6 +36,23 @@ export async function listBanners(options?: {
   }));
 }
 
+const getCachedActiveBanners = unstable_cache(
+  async () => queryBanners({ activeOnly: true }),
+  ["active-banners"],
+  { revalidate: 60, tags: [CACHE_TAGS.banners] }
+);
+
+export async function listBanners(options?: {
+  activeOnly?: boolean;
+  placement?: BannerPlacement;
+}): Promise<BannerDTO[]> {
+  if (!isDatabaseConfigured()) return [];
+  if (options?.activeOnly && !options?.placement) {
+    return getCachedActiveBanners();
+  }
+  return queryBanners(options);
+}
+
 export async function createBanner(input: Omit<BannerDTO, "id">): Promise<BannerDTO> {
   const db = getDb();
   const [created] = await db
@@ -50,6 +69,7 @@ export async function createBanner(input: Omit<BannerDTO, "id">): Promise<Banner
       isActive: input.isActive,
     })
     .returning();
+  invalidateCacheTag(CACHE_TAGS.banners);
   return created;
 }
 
@@ -67,6 +87,7 @@ export async function updateBanner(
     })
     .where(eq(schema.banners.id, id))
     .returning();
+  invalidateCacheTag(CACHE_TAGS.banners);
   return updated ?? null;
 }
 
@@ -76,5 +97,6 @@ export async function deleteBanner(id: number): Promise<boolean> {
     .delete(schema.banners)
     .where(eq(schema.banners.id, id))
     .returning({ id: schema.banners.id });
+  invalidateCacheTag(CACHE_TAGS.banners);
   return deleted.length > 0;
 }

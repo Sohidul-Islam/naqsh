@@ -7,7 +7,7 @@ import { HeroSection } from "@/components/store/HeroSection";
 import { ReviewRing } from "@/components/store/ReviewRing";
 import { isDatabaseConfigured } from "@/db";
 import { listBanners } from "@/services/bannerService";
-import { getHeroProducts, listProducts } from "@/services/productService";
+import { getCachedFeaturedProducts } from "@/services/productService";
 import { getStoreSettings } from "@/services/settingsService";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +20,9 @@ const MARQUEE_ITEMS: Array<[string, string]> = [
 
 export default async function HomePage() {
   const dbReady = isDatabaseConfigured();
-  const [settings, heroProducts, allProductsRes, banners] = await Promise.all([
+  const [settings, allProductsRes, banners] = await Promise.all([
     getStoreSettings(),
-    getHeroProducts().catch(() => []),
-    listProducts({ publishedOnly: true, sort: "featured", pageSize: 20 }).catch(() => ({
+    getCachedFeaturedProducts().catch(() => ({
       items: [],
       total: 0,
       page: 1,
@@ -32,6 +31,10 @@ export default async function HomePage() {
     })),
     listBanners({ activeOnly: true }).catch(() => []),
   ]);
+
+  const heroProducts = [...allProductsRes.items]
+    .sort((a, b) => (a.heroOrder ?? 999) - (b.heroOrder ?? 999))
+    .slice(0, 5);
 
   const heroBanner = banners.find((b) => b.placement === "hero") ?? null;
   const dropBanner = banners.find((b) => b.placement === "drop") ?? null;

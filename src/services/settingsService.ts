@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
-import { getDb, isDatabaseConfigured, schema } from "@/db";
+import { unstable_cache } from "next/cache";
+import { getDb, getHttpDb, isDatabaseConfigured, schema } from "@/db";
+import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 import type { StorefrontSettings } from "@/lib/types";
 
 export const DEFAULT_STORE_SETTINGS: StorefrontSettings = {
@@ -65,13 +67,13 @@ export const DEFAULT_STORE_SETTINGS: StorefrontSettings = {
   },
 };
 
-export async function getStoreSettings(): Promise<StorefrontSettings> {
+async function fetchStoreSettingsFromDb(): Promise<StorefrontSettings> {
   if (!isDatabaseConfigured()) {
     return DEFAULT_STORE_SETTINGS;
   }
 
   try {
-    const db = getDb();
+    const db = getHttpDb();
     const rows = await db.select().from(schema.storeSettings);
     const map = new Map<string, Record<string, unknown>>();
     for (const row of rows) {
@@ -100,6 +102,17 @@ export async function getStoreSettings(): Promise<StorefrontSettings> {
   }
 }
 
+const getCachedStoreSettings = unstable_cache(
+  fetchStoreSettingsFromDb,
+  ["store-settings"],
+  { revalidate: 60, tags: [CACHE_TAGS.settings] }
+);
+
+export async function getStoreSettings(): Promise<StorefrontSettings> {
+  if (!isDatabaseConfigured()) return DEFAULT_STORE_SETTINGS;
+  return getCachedStoreSettings();
+}
+
 export async function updateStoreSettings(
   updates: Partial<StorefrontSettings>
 ): Promise<StorefrontSettings> {
@@ -126,5 +139,6 @@ export async function updateStoreSettings(
     }
   }
 
-  return getStoreSettings();
+  invalidateCacheTag(CACHE_TAGS.settings);
+  return fetchStoreSettingsFromDb();
 }

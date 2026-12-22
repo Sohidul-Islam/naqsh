@@ -28,11 +28,99 @@ export function HeroSection({
     let cy = 0;
     let px = -1e4;
     let py = -1e4;
+    let lastScroll = Math.min(window.scrollY, window.innerHeight);
+    let smoothScroll = lastScroll;
     let rafId = 0;
+    let scrollTicking = false;
     let active = true;
+
+    const state = cards.map((el) => ({
+      el,
+      x: 0,
+      y: 0,
+      g: 0,
+      rect: el.getBoundingClientRect(),
+    }));
+
+    const updateRects = () => {
+      for (const t of state) {
+        t.rect = t.el.getBoundingClientRect();
+      }
+    };
+
+    const loop = () => {
+      rafId = 0;
+      if (!active) return;
+
+      cx += (tx - cx) * 0.07;
+      cy += (ty - cy) * 0.07;
+      smoothScroll += (lastScroll - smoothScroll) * 0.25;
+      if (Math.abs(lastScroll - smoothScroll) < 0.2) smoothScroll = lastScroll;
+
+      let moving =
+        Math.abs(tx - cx) >= 0.002 ||
+        Math.abs(ty - cy) >= 0.002 ||
+        Math.abs(lastScroll - smoothScroll) >= 0.2;
+
+      for (const el of layers) {
+        const d = Number(el.dataset.d || 0);
+        const k = Number(el.dataset.k || 0);
+        el.style.transform = `translate3d(${cx * d}px,${cy * d * 0.6 + smoothScroll * k}px,0)`;
+      }
+
+      for (const t of state) {
+        const r = t.rect;
+        if (!r.width) continue;
+        const hit = px > r.left && px < r.right && py > r.top && py < r.bottom;
+        const mx = r.left + r.width / 2;
+        const my = r.top + r.height / 2;
+        let ax = 0;
+        let ay = 0;
+        if (hit) {
+          ax = (px - mx) / (r.width / 2);
+          ay = (py - my) / (r.height / 2);
+        } else if (px > -9e3) {
+          ax = Math.max(-1, Math.min(1, (px - mx) / (window.innerWidth * 0.45))) * 0.76;
+          ay = Math.max(-1, Math.min(1, (py - my) / (window.innerHeight * 0.6))) * 0.4;
+        }
+        const nx = t.x + (ax - t.x) * 0.09;
+        const ny = t.y + (ay - t.y) * 0.09;
+        const ng = t.g + ((hit ? 1 : 0) - t.g) * 0.09;
+        if (
+          Math.abs(nx - t.x) >= 0.002 ||
+          Math.abs(ny - t.y) >= 0.002 ||
+          Math.abs(ng - t.g) >= 0.002
+        ) {
+          moving = true;
+        }
+        t.x = nx;
+        t.y = ny;
+        t.g = ng;
+        const ry = t.x * 7;
+        const rx = -t.y * 6;
+        const m = Math.hypot(rx, ry);
+        t.el.style.rotate =
+          m > 0.05 ? `${rx.toFixed(2)} ${ry.toFixed(2)} 0 ${m.toFixed(2)}deg` : "0 1 0 0deg";
+        t.el.style.setProperty("--tx", t.x.toFixed(3));
+        t.el.style.setProperty("--ty", t.y.toFixed(3));
+        t.el.style.setProperty("--go", t.g.toFixed(2));
+      }
+
+      if (moving) {
+        rafId = requestAnimationFrame(loop);
+      }
+    };
+
+    const wake = () => {
+      if (active && !rafId) rafId = requestAnimationFrame(loop);
+    };
 
     const io = new IntersectionObserver(([entry]) => {
       active = entry.isIntersecting;
+      if (active) {
+        updateRects();
+        wake();
+      }
     });
     io.observe(hero);
 
@@ -41,58 +129,35 @@ export function HeroSection({
       ty = (e.clientY / window.innerHeight) * 2 - 1;
       px = e.clientX;
       py = e.clientY;
+      wake();
     };
+
+    const onScroll = () => {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        lastScroll = Math.min(window.scrollY, window.innerHeight);
+        updateRects();
+        wake();
+        scrollTicking = false;
+      });
+    };
+
+    const onResize = () => {
+      updateRects();
+      wake();
+    };
+
     window.addEventListener("pointermove", onMove, { passive: true });
-
-    const state = cards.map((el) => ({ el, x: 0, y: 0, g: 0 }));
-
-    const loop = () => {
-      if (active) {
-        cx += (tx - cx) * 0.07;
-        cy += (ty - cy) * 0.07;
-        const s = Math.min(window.scrollY, window.innerHeight);
-        for (const el of layers) {
-          const d = Number(el.dataset.d || 0);
-          const k = Number(el.dataset.k || 0);
-          el.style.transform = `translate3d(${cx * d}px,${cy * d * 0.6 + s * k}px,0)`;
-        }
-
-        for (const t of state) {
-          const r = t.el.getBoundingClientRect();
-          if (!r.width) continue;
-          const hit = px > r.left && px < r.right && py > r.top && py < r.bottom;
-          const mx = r.left + r.width / 2;
-          const my = r.top + r.height / 2;
-          let ax = 0;
-          let ay = 0;
-          if (hit) {
-            ax = (px - mx) / (r.width / 2);
-            ay = (py - my) / (r.height / 2);
-          } else if (px > -9e3) {
-            ax = Math.max(-1, Math.min(1, (px - mx) / (window.innerWidth * 0.45))) * 0.76;
-            ay = Math.max(-1, Math.min(1, (py - my) / (window.innerHeight * 0.6))) * 0.4;
-          }
-          t.x += (ax - t.x) * 0.09;
-          t.y += (ay - t.y) * 0.09;
-          t.g += ((hit ? 1 : 0) - t.g) * 0.09;
-          const ry = t.x * 7;
-          const rx = -t.y * 6;
-          const m = Math.hypot(rx, ry);
-          t.el.style.rotate =
-            m > 0.05 ? `${rx.toFixed(2)} ${ry.toFixed(2)} 0 ${m.toFixed(2)}deg` : "0 1 0 0deg";
-          t.el.style.setProperty("--tx", t.x.toFixed(3));
-          t.el.style.setProperty("--ty", t.y.toFixed(3));
-          t.el.style.setProperty("--go", t.g.toFixed(2));
-        }
-      }
-      rafId = requestAnimationFrame(loop);
-    };
-    rafId = requestAnimationFrame(loop);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, [heroProducts]);
 
@@ -204,7 +269,14 @@ export function HeroSection({
                   <ArchOutline />
                 </span>
                 <span className="md">
-                  <img className="mi" src={cut} alt="" decoding="async" />
+                  <img
+                    className="mi"
+                    src={cut}
+                    alt=""
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
                 </span>
                 <span className="fd" />
               </Link>
@@ -217,7 +289,13 @@ export function HeroSection({
                 aria-label={`View ${p.name}`}
               >
                 <span className="fr">
-                  <img src={std} alt="" decoding="async" />
+                  <img
+                    src={std}
+                    alt=""
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
                 </span>
                 <ArchOutline />
               </Link>

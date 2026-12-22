@@ -42,9 +42,36 @@ export function ReviewRing() {
     let visible = false;
     let rafId = 0;
 
+    const renderRing = () => {
+      ring.style.transform = `translateZ(${-rad}px) rotateY(${cur}deg)`;
+      cards.forEach((c, i) => {
+        const a = (((i * step + cur) % 360) + 540) % 360 - 180;
+        const v = Math.cos((a * Math.PI) / 180);
+        c.style.opacity = v > 0 ? (0.15 + 0.85 * v * v * v).toFixed(2) : "0";
+      });
+    };
+
+    const frame = () => {
+      rafId = 0;
+      if (!visible) return;
+      cur += (tgt - cur) * 0.09;
+      if (Math.abs(tgt - cur) < 0.05) {
+        cur = tgt;
+        renderRing();
+        return;
+      }
+      renderRing();
+      rafId = requestAnimationFrame(frame);
+    };
+
+    const wake = () => {
+      if (visible && !rafId) rafId = requestAnimationFrame(frame);
+    };
+
     const go = (d: number) => {
       idx += d;
       tgt = -idx * step;
+      wake();
     };
     goRef.current = go;
 
@@ -53,6 +80,7 @@ export function ReviewRing() {
       cards.forEach((c, i) => {
         c.style.transform = `rotateY(${i * step}deg) translateZ(${rad}px)`;
       });
+      renderRing();
     };
 
     const onDown = (e: PointerEvent) => {
@@ -60,13 +88,17 @@ export function ReviewRing() {
       hold = true;
     };
     const onMove = (e: PointerEvent) => {
-      if (drag) tgt = drag.t + (e.clientX - drag.x) * 0.35;
+      if (drag) {
+        tgt = drag.t + (e.clientX - drag.x) * 0.35;
+        wake();
+      }
     };
     const onUp = () => {
       if (drag) {
         idx = Math.round(-tgt / step);
         tgt = -idx * step;
         drag = null;
+        wake();
         window.setTimeout(() => {
           hold = false;
         }, 3000);
@@ -81,6 +113,10 @@ export function ReviewRing() {
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
+      if (visible) {
+        renderRing();
+        if (Math.abs(tgt - cur) >= 0.05) wake();
+      }
     });
     io.observe(scene);
 
@@ -96,22 +132,8 @@ export function ReviewRing() {
       if (!reduced && visible && !hold && !document.hidden) go(1);
     }, 4500);
 
-    const frame = () => {
-      if (visible) {
-        cur += (tgt - cur) * 0.09;
-        ring.style.transform = `translateZ(${-rad}px) rotateY(${cur}deg)`;
-        cards.forEach((c, i) => {
-          const a = (((i * step + cur) % 360) + 540) % 360 - 180;
-          const v = Math.cos((a * Math.PI) / 180);
-          c.style.opacity = v > 0 ? (0.15 + 0.85 * v * v * v).toFixed(2) : "0";
-        });
-      }
-      rafId = requestAnimationFrame(frame);
-    };
-    rafId = requestAnimationFrame(frame);
-
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       window.clearInterval(interval);
       io.disconnect();
       scene.removeEventListener("pointerdown", onDown);
