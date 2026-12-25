@@ -44,6 +44,7 @@ export interface ProductInput {
   type: string;
   description: string;
   price: number;
+  costPrice?: number;
   discountPrice?: number | null;
   isPublished: boolean;
   isFeatured: boolean;
@@ -64,6 +65,7 @@ export interface ProductInput {
     size: string;
     color: string;
     priceOverride?: number | null;
+    costOverride?: number | null;
     stockQty: number;
     lowStockThreshold: number;
     isActive: boolean;
@@ -130,6 +132,7 @@ async function hydrateProducts(
       size: v.size,
       color: v.color,
       priceOverride: v.priceOverride,
+      costOverride: v.costOverride,
       stockQty: v.stockQty,
       lowStockThreshold: v.lowStockThreshold,
       isActive: v.isActive,
@@ -176,6 +179,7 @@ async function hydrateProducts(
       type: p.type,
       description: p.description,
       price: p.price,
+      costPrice: p.costPrice ?? 0,
       discountPrice: p.discountPrice,
       isPublished: p.isPublished,
       isFeatured: p.isFeatured,
@@ -417,6 +421,7 @@ export async function createProduct(input: ProductInput): Promise<ProductDTO> {
         type: input.type,
         description: input.description,
         price: input.price,
+        costPrice: input.costPrice ?? 0,
         discountPrice: input.discountPrice ?? null,
         isPublished: input.isPublished,
         isFeatured: input.isFeatured,
@@ -456,6 +461,7 @@ export async function createProduct(input: ProductInput): Promise<ProductDTO> {
           size: v.size,
           color: v.color,
           priceOverride: v.priceOverride ?? null,
+          costOverride: v.costOverride ?? null,
           stockQty: v.stockQty,
           lowStockThreshold: v.lowStockThreshold,
           isActive: v.isActive,
@@ -506,6 +512,7 @@ export async function updateProduct(
     if (input.type !== undefined) updates.type = input.type;
     if (input.description !== undefined) updates.description = input.description;
     if (input.price !== undefined) updates.price = input.price;
+    if (input.costPrice !== undefined) updates.costPrice = input.costPrice;
     if (input.discountPrice !== undefined) updates.discountPrice = input.discountPrice ?? null;
     if (input.isPublished !== undefined) updates.isPublished = input.isPublished;
     if (input.isFeatured !== undefined) updates.isFeatured = input.isFeatured;
@@ -563,6 +570,7 @@ export async function updateProduct(
               size: v.size,
               color: v.color,
               priceOverride: v.priceOverride ?? null,
+              costOverride: v.costOverride ?? null,
               stockQty: v.stockQty,
               lowStockThreshold: v.lowStockThreshold,
               isActive: v.isActive,
@@ -576,6 +584,7 @@ export async function updateProduct(
             size: v.size,
             color: v.color,
             priceOverride: v.priceOverride ?? null,
+            costOverride: v.costOverride ?? null,
             stockQty: v.stockQty,
             lowStockThreshold: v.lowStockThreshold,
             isActive: v.isActive,

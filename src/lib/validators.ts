@@ -32,6 +32,7 @@ export const productVariantInputSchema = z.object({
   size: z.string().trim().min(1).max(20),
   color: z.string().trim().min(1).max(50).default("Default"),
   priceOverride: z.coerce.number().int().min(1).max(500000).nullable().optional(),
+  costOverride: z.coerce.number().int().min(0).max(500000).nullable().optional(),
   stockQty: z.coerce.number().int().min(0).max(100000).default(0),
   lowStockThreshold: z.coerce.number().int().min(0).max(10000).default(5),
   isActive: z.boolean().default(true),
@@ -65,6 +66,7 @@ export const productSchema = z
     type: z.string().trim().min(1).max(100).default("Panjabi"),
     description: z.string().trim().max(3000).default(""),
     price: z.coerce.number().int().min(1, "Price must be positive").max(500000),
+    costPrice: z.coerce.number().int().min(0, "Cost cannot be negative").max(500000).default(0),
     discountPrice: z.coerce.number().int().min(1).max(500000).nullable().optional(),
     isPublished: z.boolean().default(true),
     isFeatured: z.boolean().default(false),
@@ -99,6 +101,7 @@ export const productUpdateSchema = z
     type: z.string().trim().min(1).max(100).optional(),
     description: z.string().trim().max(3000).optional(),
     price: z.coerce.number().int().min(1, "Price must be positive").max(500000).optional(),
+    costPrice: z.coerce.number().int().min(0, "Cost cannot be negative").max(500000).optional(),
     discountPrice: z.coerce.number().int().min(1).max(500000).nullable().optional(),
     isPublished: z.boolean().optional(),
     isFeatured: z.boolean().optional(),
@@ -364,6 +367,61 @@ export const inventoryAdjustSchema = z.object({
     message: "Adjustment cannot be zero",
   }),
   reason: z.string().trim().min(2, "Provide a reason for this adjustment").max(200),
+});
+
+export const inventoryActionSchema = z.union([
+  z.object({
+    mode: z.literal("set"),
+    variantId: z.coerce.number().int().positive(),
+    quantity: z.coerce.number().int().min(0).max(100000),
+    reason: z.string().trim().min(2, "Provide a reason").max(200).default("Manual stock count"),
+  }),
+  z.object({
+    mode: z.literal("toggle_active"),
+    variantId: z.coerce.number().int().positive(),
+    isActive: z.boolean(),
+  }),
+  z.object({
+    mode: z.literal("delta").optional(),
+    variantId: z.coerce.number().int().positive(),
+    delta: z.coerce.number().int().min(-10000).max(10000).refine((v) => v !== 0, {
+      message: "Adjustment cannot be zero",
+    }),
+    reason: z.string().trim().min(2, "Provide a reason for this adjustment").max(200),
+  }),
+]);
+
+export const stockLotItemInputSchema = z.object({
+  variantId: z.coerce.number().int().positive(),
+  quantity: z.coerce.number().int().min(1, "Quantity must be at least 1").max(100000),
+  unitCost: z.coerce.number().int().min(0, "Unit cost cannot be negative").max(500000),
+});
+
+export const createLotSchema = z.object({
+  lotCode: z.string().trim().max(40).optional().or(z.literal("")),
+  title: z.string().trim().min(2, "Lot title is required").max(160),
+  supplierName: z.string().trim().max(140).default(""),
+  purchaseDate: z.string().trim().optional().or(z.literal("")),
+  shippingCost: z.coerce.number().int().min(0).max(10000000).default(0),
+  otherCost: z.coerce.number().int().min(0).max(10000000).default(0),
+  status: z.enum(["ordered", "received"]).default("received"),
+  note: z.string().trim().max(1000).default(""),
+  syncProductCost: z.boolean().default(true),
+  items: z.array(stockLotItemInputSchema).min(1, "Add at least one item to the lot").max(200),
+});
+
+export const updateLotStatusSchema = z.object({
+  status: z.enum(["ordered", "received", "cancelled"]),
+});
+
+export const createExpenseSchema = z.object({
+  title: z.string().trim().min(2, "Title is required").max(160),
+  category: z
+    .enum(["marketing", "packaging", "delivery", "operations", "investment", "other"])
+    .default("other"),
+  amount: z.coerce.number().int().min(1, "Amount must be positive").max(100000000),
+  expenseDate: z.string().trim().optional().or(z.literal("")),
+  note: z.string().trim().max(600).default(""),
 });
 
 export const settingsUpdateSchema = z.object({

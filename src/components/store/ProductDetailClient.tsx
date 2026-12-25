@@ -206,6 +206,16 @@ export function ProductDetailClient({
               ))}
             </div>
 
+            {activeVariants.some((v) => v.stockQty <= 0) && (
+              <p style={{ fontSize: 12, color: "#fca5a5", marginBottom: 8 }}>
+                Out of stock:{" "}
+                {activeVariants
+                  .filter((v) => v.stockQty <= 0)
+                  .map((v) => v.size)
+                  .join(", ")}
+              </p>
+            )}
+
             {selected && (
               <p
                 className={`stock-tag ${
@@ -255,7 +265,7 @@ export function ProductDetailClient({
                 disabled={!selected || selected.stockQty <= 0}
                 onClick={() => handleAddToBag(false)}
               >
-                Add to bag
+                {!selected || selected.stockQty <= 0 ? "Sold out" : "Add to bag"}
               </button>
             </div>
 

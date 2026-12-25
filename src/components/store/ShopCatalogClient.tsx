@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { formatTaka } from "@/lib/format";
-import type { CategorySummaryDTO, PaginatedResult, ProductDTO } from "@/lib/types";
+import type { BannerDTO, CategorySummaryDTO, PaginatedResult, ProductDTO } from "@/lib/types";
 import { Ornament } from "./BrandSvgs";
 import { ProductCard } from "./ProductCard";
 
@@ -22,6 +22,7 @@ export function ShopCatalogClient({
   title,
   description,
   categories,
+  promoBanners = [],
   activeCategorySlug,
   initialSearch,
   initialSort,
@@ -35,6 +36,7 @@ export function ShopCatalogClient({
   title: string;
   description: string;
   categories: CategorySummaryDTO[];
+  promoBanners?: BannerDTO[];
   activeCategorySlug?: string;
   initialSearch: string;
   initialSort: string;
@@ -168,6 +170,81 @@ export function ShopCatalogClient({
           <h1>{title}</h1>
           <p>{description}</p>
         </div>
+
+        {promoBanners.length > 0 && (
+          <div
+            style={{
+              display: "grid",
+              gap: 12,
+              marginBottom: 18,
+            }}
+            aria-label="Promotions"
+          >
+            {promoBanners.map((b) => (
+              <div
+                key={b.id}
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 14,
+                  padding: "14px 18px",
+                  borderRadius: 12,
+                  border: "1px solid rgba(217,194,143,.38)",
+                  background:
+                    "linear-gradient(115deg, rgba(16,44,40,.92), rgba(9,26,24,.95))",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 14, flex: "1 1 260px", minWidth: 0 }}>
+                  {b.imageUrl && (
+                    <img
+                      src={b.imageUrl}
+                      alt={b.title}
+                      style={{
+                        width: 68,
+                        height: 68,
+                        objectFit: "cover",
+                        borderRadius: 8,
+                        border: "1px solid rgba(217,194,143,.28)",
+                        flexShrink: 0,
+                      }}
+                    />
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div
+                      style={{
+                        fontFamily: '"Bodoni Moda", serif',
+                        fontSize: 18,
+                        color: "#d9c28f",
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {b.title}
+                    </div>
+                    {(b.subtitle || b.description) && (
+                      <p
+                        style={{
+                          margin: "4px 0 0",
+                          fontSize: 13,
+                          color: "rgba(240,233,216,.78)",
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        {b.subtitle || b.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {b.ctaText && b.ctaLink && (
+                  <Link href={b.ctaLink} className="btn gold" style={{ padding: "8px 16px", fontSize: 13 }}>
+                    {b.ctaText}
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
         <section className="shop-panel" aria-label="Filter and search collection">
           <div className="shop-panel-top">

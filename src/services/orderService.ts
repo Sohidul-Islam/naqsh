@@ -89,6 +89,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       colorSnapshot: string;
       imageUrlSnapshot: string | null;
       unitPrice: number;
+      unitCost: number;
       quantity: number;
       lineTotal: number;
       previousQty: number;
@@ -151,6 +152,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         variant.priceOverride != null
           ? variant.priceOverride
           : getEffectivePrice(product.price, product.discountPrice);
+      const unitCost = variant.costOverride ?? product.costPrice ?? 0;
 
       const lineTotal = effectivePrice * item.qty;
       subtotal += lineTotal;
@@ -167,6 +169,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         colorSnapshot: variant.color,
         imageUrlSnapshot: stdImg?.url ?? null,
         unitPrice: effectivePrice,
+        unitCost,
         quantity: item.qty,
         lineTotal,
         previousQty: variant.stockQty,
@@ -306,6 +309,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         colorSnapshot: item.colorSnapshot,
         imageUrlSnapshot: item.imageUrlSnapshot,
         unitPrice: item.unitPrice,
+        unitCost: item.unitCost,
         quantity: item.quantity,
         lineTotal: item.lineTotal,
       });

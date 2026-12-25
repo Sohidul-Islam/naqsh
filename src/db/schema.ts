@@ -56,6 +56,21 @@ export const bannerPlacementEnum = pgEnum("banner_placement", [
 
 export const couponTypeEnum = pgEnum("coupon_type", ["percent", "fixed"]);
 
+export const lotStatusEnum = pgEnum("lot_status", [
+  "ordered",
+  "received",
+  "cancelled",
+]);
+
+export const expenseCategoryEnum = pgEnum("expense_category", [
+  "marketing",
+  "packaging",
+  "delivery",
+  "operations",
+  "investment",
+  "other",
+]);
+
 export const coupons = pgTable(
   "coupons",
   {
@@ -114,6 +129,7 @@ export const products = pgTable(
     type: text("type").notNull().default("Panjabi"),
     description: text("description").notNull().default(""),
     price: integer("price").notNull(),
+    costPrice: integer("cost_price").notNull().default(0),
     discountPrice: integer("discount_price"),
     isPublished: boolean("is_published").notNull().default(true),
     isFeatured: boolean("is_featured").notNull().default(false),
@@ -173,6 +189,7 @@ export const productVariants = pgTable(
     size: text("size").notNull(),
     color: text("color").notNull().default("Default"),
     priceOverride: integer("price_override"),
+    costOverride: integer("cost_override"),
     stockQty: integer("stock_qty").notNull().default(0),
     lowStockThreshold: integer("low_stock_threshold").notNull().default(5),
     isActive: boolean("is_active").notNull().default(true),
@@ -263,6 +280,7 @@ export const orderItems = pgTable(
     colorSnapshot: text("color_snapshot").notNull().default("Default"),
     imageUrlSnapshot: text("image_url_snapshot"),
     unitPrice: integer("unit_price").notNull(),
+    unitCost: integer("unit_cost").notNull().default(0),
     quantity: integer("quantity").notNull(),
     lineTotal: integer("line_total").notNull(),
   },
@@ -352,6 +370,82 @@ export const banners = pgTable(
   (table) => [index("banners_placement_active_sort_idx").on(table.placement, table.isActive, table.sortOrder)]
 );
 
+export const stockLots = pgTable(
+  "stock_lots",
+  {
+    id: serial("id").primaryKey(),
+    lotCode: text("lot_code").notNull().unique(),
+    title: text("title").notNull(),
+    supplierName: text("supplier_name").notNull().default(""),
+    purchaseDate: timestamp("purchase_date", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    shippingCost: integer("shipping_cost").notNull().default(0),
+    otherCost: integer("other_cost").notNull().default(0),
+    totalQuantity: integer("total_quantity").notNull().default(0),
+    subtotalCost: integer("subtotal_cost").notNull().default(0),
+    totalCost: integer("total_cost").notNull().default(0),
+    status: lotStatusEnum("status").notNull().default("received"),
+    note: text("note").notNull().default(""),
+    createdByAdminId: integer("created_by_admin_id").references(() => adminUsers.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("stock_lots_status_date_idx").on(table.status, table.purchaseDate),
+  ]
+);
+
+export const stockLotItems = pgTable(
+  "stock_lot_items",
+  {
+    id: serial("id").primaryKey(),
+    lotId: integer("lot_id")
+      .notNull()
+      .references(() => stockLots.id, { onDelete: "cascade" }),
+    productId: integer("product_id").references(() => products.id, {
+      onDelete: "set null",
+    }),
+    variantId: integer("variant_id").references(() => productVariants.id, {
+      onDelete: "set null",
+    }),
+    productNameSnapshot: text("product_name_snapshot").notNull(),
+    skuSnapshot: text("sku_snapshot").notNull().default(""),
+    sizeSnapshot: text("size_snapshot").notNull().default(""),
+    quantity: integer("quantity").notNull(),
+    unitCost: integer("unit_cost").notNull().default(0),
+    lineCost: integer("line_cost").notNull().default(0),
+  },
+  (table) => [
+    index("stock_lot_items_lot_idx").on(table.lotId),
+    index("stock_lot_items_variant_idx").on(table.variantId),
+  ]
+);
+
+export const businessExpenses = pgTable(
+  "business_expenses",
+  {
+    id: serial("id").primaryKey(),
+    title: text("title").notNull(),
+    category: expenseCategoryEnum("category").notNull().default("other"),
+    amount: integer("amount").notNull(),
+    expenseDate: timestamp("expense_date", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    note: text("note").notNull().default(""),
+    createdByAdminId: integer("created_by_admin_id").references(() => adminUsers.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("business_expenses_date_idx").on(table.expenseDate),
+    index("business_expenses_cat_idx").on(table.category),
+  ]
+);
+
 export const storeSettings = pgTable("store_settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").$type<Record<string, unknown>>().notNull(),
@@ -365,3 +459,5 @@ export type ShippingArea = (typeof shippingAreaEnum.enumValues)[number];
 export type ProductImageKind = (typeof productImageKindEnum.enumValues)[number];
 export type BannerPlacement = (typeof bannerPlacementEnum.enumValues)[number];
 export type CouponType = (typeof couponTypeEnum.enumValues)[number];
+export type LotStatus = (typeof lotStatusEnum.enumValues)[number];
+export type ExpenseCategory = (typeof expenseCategoryEnum.enumValues)[number];

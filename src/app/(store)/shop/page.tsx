@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { ShopCatalogClient } from "@/components/store/ShopCatalogClient";
+import { listBanners } from "@/services/bannerService";
 import { listCategories } from "@/services/categoryService";
 import { listProducts } from "@/services/productService";
 
@@ -40,8 +41,9 @@ export default async function ShopPage({
       : "featured";
   const page = Math.max(1, Number(sp.page || 1));
 
-  const [categories, productsData] = await Promise.all([
+  const [categories, promoBanners, productsData] = await Promise.all([
     listCategories({ activeOnly: true }).catch(() => []),
+    listBanners({ activeOnly: true, placement: "promo" }).catch(() => []),
     listProducts({
       search: search || undefined,
       size: size || undefined,
@@ -66,6 +68,7 @@ export default async function ShopPage({
       title="The Eid 2027 Collection"
       description="Premium Panjabi, kurta pajama, and Pathani silhouettes crafted in breathable Armani fabric. All prices include VAT."
       categories={categories}
+      promoBanners={promoBanners}
       initialSearch={search}
       initialSort={sort}
       initialSize={size}

@@ -1,6 +1,8 @@
 import type {
   BannerPlacement,
   CouponType,
+  ExpenseCategory,
+  LotStatus,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -60,6 +62,7 @@ export interface ProductVariantDTO {
   size: string;
   color: string;
   priceOverride: number | null;
+  costOverride: number | null;
   stockQty: number;
   lowStockThreshold: number;
   isActive: boolean;
@@ -84,6 +87,7 @@ export interface ProductDTO {
   type: string;
   description: string;
   price: number;
+  costPrice: number;
   discountPrice: number | null;
   isPublished: boolean;
   isFeatured: boolean;
@@ -132,6 +136,7 @@ export interface OrderItemDTO {
   colorSnapshot: string;
   imageUrlSnapshot: string | null;
   unitPrice: number;
+  unitCost: number;
   quantity: number;
   lineTotal: number;
 }
@@ -209,4 +214,75 @@ export interface OrderDetailDTO {
   items: OrderItemDTO[];
   statusHistory: OrderStatusHistoryDTO[];
   payments: PaymentRecordDTO[];
+}
+
+export interface StockLotItemDTO {
+  id: number;
+  lotId: number;
+  productId: number | null;
+  variantId: number | null;
+  productNameSnapshot: string;
+  skuSnapshot: string;
+  sizeSnapshot: string;
+  quantity: number;
+  unitCost: number;
+  lineCost: number;
+}
+
+export interface StockLotDTO {
+  id: number;
+  lotCode: string;
+  title: string;
+  supplierName: string;
+  purchaseDate: string;
+  shippingCost: number;
+  otherCost: number;
+  totalQuantity: number;
+  subtotalCost: number;
+  totalCost: number;
+  status: LotStatus;
+  note: string;
+  createdByAdminId: number | null;
+  createdAt: string;
+  updatedAt: string;
+  items: StockLotItemDTO[];
+}
+
+export interface BusinessExpenseDTO {
+  id: number;
+  title: string;
+  category: ExpenseCategory;
+  amount: number;
+  expenseDate: string;
+  note: string;
+  createdByAdminId: number | null;
+  createdAt: string;
+}
+
+export interface FinanceSummaryDTO {
+  range: "7d" | "30d" | "90d" | "all";
+  orderCount: number;
+  grossSales: number;
+  promoDiscounts: number;
+  shippingCollected: number;
+  netProductRevenue: number;
+  totalBilled: number;
+  paidRevenue: number;
+  unpaidReceivable: number;
+  returnedCount: number;
+  cancelledCount: number;
+  lostRevenue: number;
+  totalCogs: number;
+  grossProfit: number;
+  grossMarginPct: number;
+  operatingExpenses: number;
+  capitalExpenses: number;
+  netProfit: number;
+  netMarginPct: number;
+  lotInvestment: number;
+  lotUnits: number;
+  totalInvestment: number;
+  inventoryCostValue: number;
+  inventoryRetailValue: number;
+  expensesByCategory: Record<ExpenseCategory, number>;
 }

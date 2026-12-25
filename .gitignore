@@ -31,3 +31,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .neon
+
+# runtime uploaded images
+/public/uploads/*
+!/public/uploads/.gitkeep

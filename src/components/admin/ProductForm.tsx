@@ -13,6 +13,7 @@ interface VariantRow {
   size: string;
   color: string;
   priceOverride: string;
+  costOverride: string;
   stockQty: string;
   lowStockThreshold: string;
   isActive: boolean;
@@ -41,6 +42,9 @@ export function ProductForm({
   const [type, setType] = useState(initialProduct?.type ?? "Panjabi");
   const [description, setDescription] = useState(initialProduct?.description ?? "");
   const [price, setPrice] = useState(String(initialProduct?.price ?? ""));
+  const [costPrice, setCostPrice] = useState(
+    initialProduct?.costPrice != null ? String(initialProduct.costPrice) : "0"
+  );
   const [discountPrice, setDiscountPrice] = useState(
     initialProduct?.discountPrice != null ? String(initialProduct.discountPrice) : ""
   );
@@ -85,15 +89,16 @@ export function ProductForm({
           size: v.size,
           color: v.color,
           priceOverride: v.priceOverride != null ? String(v.priceOverride) : "",
+          costOverride: v.costOverride != null ? String(v.costOverride) : "",
           stockQty: String(v.stockQty),
           lowStockThreshold: String(v.lowStockThreshold),
           isActive: v.isActive,
         }))
       : [
-          { sku: "", size: "M", color: "Default", priceOverride: "", stockQty: "10", lowStockThreshold: "4", isActive: true },
-          { sku: "", size: "L", color: "Default", priceOverride: "", stockQty: "10", lowStockThreshold: "4", isActive: true },
-          { sku: "", size: "XL", color: "Default", priceOverride: "", stockQty: "10", lowStockThreshold: "4", isActive: true },
-          { sku: "", size: "XXL", color: "Default", priceOverride: "", stockQty: "10", lowStockThreshold: "4", isActive: true },
+          { sku: "", size: "M", color: "Default", priceOverride: "", costOverride: "", stockQty: "10", lowStockThreshold: "4", isActive: true },
+          { sku: "", size: "L", color: "Default", priceOverride: "", costOverride: "", stockQty: "10", lowStockThreshold: "4", isActive: true },
+          { sku: "", size: "XL", color: "Default", priceOverride: "", costOverride: "", stockQty: "10", lowStockThreshold: "4", isActive: true },
+          { sku: "", size: "XXL", color: "Default", priceOverride: "", costOverride: "", stockQty: "10", lowStockThreshold: "4", isActive: true },
         ]
   );
 
@@ -122,6 +127,7 @@ export function ProductForm({
         type: type.trim() || "Panjabi",
         description: description.trim(),
         price: Number(price),
+        costPrice: Math.max(0, Number(costPrice) || 0),
         discountPrice: discountPrice.trim() ? Number(discountPrice) : null,
         isPublished,
         isFeatured,
@@ -143,6 +149,7 @@ export function ProductForm({
           size: v.size.trim(),
           color: v.color.trim() || "Default",
           priceOverride: v.priceOverride.trim() ? Number(v.priceOverride) : null,
+          costOverride: v.costOverride.trim() ? Number(v.costOverride) : null,
           stockQty: Number(v.stockQty) || 0,
           lowStockThreshold: Number(v.lowStockThreshold) || 4,
           isActive: v.isActive,
@@ -252,6 +259,34 @@ export function ProductForm({
               onChange={(e) => setDiscountPrice(e.target.value)}
               min={1}
             />
+          </div>
+          <div className="adm-field">
+            <label htmlFor="p-cost">Cost Price (BDT per piece)</label>
+            <input
+              id="p-cost"
+              type="number"
+              className="adm-input"
+              value={costPrice}
+              onChange={(e) => setCostPrice(e.target.value)}
+              min={0}
+            />
+            {(() => {
+              const sell = Number(discountPrice) > 0 ? Number(discountPrice) : Number(price) || 0;
+              const cost = Number(costPrice) || 0;
+              if (sell <= 0 || cost <= 0) return null;
+              const profit = sell - cost;
+              const margin = Math.round((profit / sell) * 1000) / 10;
+              return (
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: profit >= 0 ? "#34d399" : "#fca5a5",
+                  }}
+                >
+                  Est. Profit: ৳ {profit.toLocaleString("en-US")} ({margin}%)
+                </span>
+              );
+            })()}
           </div>
           <div className="adm-field">
             <label htmlFor="p-hero">Hero Showcase Order (1–5, optional)</label>
@@ -429,6 +464,7 @@ export function ProductForm({
                   size: "",
                   color: "Default",
                   priceOverride: "",
+                  costOverride: "",
                   stockQty: "10",
                   lowStockThreshold: "4",
                   isActive: true,
@@ -450,6 +486,7 @@ export function ProductForm({
                 <th>Stock</th>
                 <th>Low Alert</th>
                 <th>Price Override</th>
+                <th>Cost Override</th>
                 <th>Active</th>
                 <th />
               </tr>
@@ -533,6 +570,21 @@ export function ProductForm({
                       onChange={(e) => {
                         const copy = [...variants];
                         copy[idx] = { ...v, priceOverride: e.target.value };
+                        setVariants(copy);
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      className="adm-input"
+                      style={{ width: 96 }}
+                      placeholder="Default"
+                      min={0}
+                      value={v.costOverride}
+                      onChange={(e) => {
+                        const copy = [...variants];
+                        copy[idx] = { ...v, costOverride: e.target.value };
                         setVariants(copy);
                       }}
                     />
