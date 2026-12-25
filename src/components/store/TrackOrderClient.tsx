@@ -16,8 +16,15 @@ import { Ornament } from "./BrandSvgs";
 interface TrackedOrder {
   orderNumber: string;
   customerName: string;
+  shippingAddress?: string;
   shippingArea: ShippingArea;
+  billingName?: string | null;
+  billingPhone?: string | null;
+  billingAddress?: string | null;
   subtotal: number;
+  discountTotal?: number;
+  couponCode?: string | null;
+  couponDiscount?: number;
   shippingFee: number;
   totalAmount: number;
   orderStatus: OrderStatus;
@@ -188,6 +195,14 @@ export function TrackOrderClient() {
                 <span>Subtotal</span>
                 <span>{formatTaka(order.subtotal)}</span>
               </div>
+              {(order.couponDiscount || order.discountTotal || 0) > 0 && (
+                <div style={{ color: "#34d399" }}>
+                  <span>
+                    {order.couponCode ? `Coupon (${order.couponCode})` : "Discount"}
+                  </span>
+                  <span>-{formatTaka(order.couponDiscount || order.discountTotal || 0)}</span>
+                </div>
+              )}
               <div>
                 <span>Delivery</span>
                 <span>{formatTaka(order.shippingFee)}</span>

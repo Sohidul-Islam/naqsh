@@ -31,6 +31,20 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
   const [address, setAddress] = useState("");
   const [area, setArea] = useState<ShippingArea>("dhaka");
   const [note, setNote] = useState("");
+  const [billingSameAsDelivery, setBillingSameAsDelivery] = useState(true);
+  const [billingName, setBillingName] = useState("");
+  const [billingPhone, setBillingPhone] = useState("");
+  const [billingEmail, setBillingEmail] = useState("");
+  const [billingAddress, setBillingAddress] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountAmount: number;
+    message?: string;
+  } | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [couponErr, setCouponErr] = useState("");
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [pay, setPay] = useState<PaymentMethod>("cod");
   const [sender, setSender] = useState("");
   const [trx, setTrx] = useState("");
@@ -53,7 +67,80 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
   }, []);
 
   const deliveryFee = area === "dhaka" ? settings.delivery.dhaka : settings.delivery.out;
-  const grandTotal = total + deliveryFee;
+  const couponDiscount = appliedCoupon ? Math.min(appliedCoupon.discountAmount, total) : 0;
+  const grandTotal = Math.max(0, total - couponDiscount) + deliveryFee;
+
+  useEffect(() => {
+    if (!appliedCoupon || total <= 0) return;
+    let active = true;
+    fetch("/api/coupons/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: appliedCoupon.code, subtotal: total }),
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (!active) return;
+        if (json.ok && json.data?.valid) {
+          setAppliedCoupon({
+            code: json.data.coupon.code,
+            discountAmount: json.data.discountAmount,
+            message: json.data.message,
+          });
+          setCouponErr("");
+        } else {
+          setAppliedCoupon(null);
+          setCouponMsg("");
+          setCouponErr(json.error || "Coupon is no longer valid for this subtotal.");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [total]);
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponErr("Enter a coupon code.");
+      return;
+    }
+    setCheckingCoupon(true);
+    setCouponErr("");
+    setCouponMsg("");
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal: total }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok || !json.data?.valid) {
+        setAppliedCoupon(null);
+        setCouponErr(json.error || "Invalid coupon code.");
+      } else {
+        setAppliedCoupon({
+          code: json.data.coupon.code,
+          discountAmount: json.data.discountAmount,
+          message: json.data.message,
+        });
+        setCouponMsg(json.data.message || `Coupon ${json.data.coupon.code} applied.`);
+      }
+    } catch {
+      setCouponErr("Could not validate coupon. Try again.");
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponMsg("");
+    setCouponErr("");
+  };
 
   const handleCopy = () => {
     if (pay === "cod") return;
@@ -84,6 +171,24 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
       setError("Please enter your complete delivery address.");
       return;
     }
+    if (!billingSameAsDelivery) {
+      if (billingName.trim().length < 2) {
+        setError("Please enter the billing full name.");
+        return;
+      }
+      if (!isValidBdPhone(billingPhone)) {
+        setError("Please enter a valid billing mobile number (01XXXXXXXXX).");
+        return;
+      }
+      if (billingEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billingEmail)) {
+        setError("Please enter a valid billing email address.");
+        return;
+      }
+      if (billingAddress.trim().length < 8) {
+        setError("Please enter the complete billing address.");
+        return;
+      }
+    }
     if (pay !== "cod") {
       if (!isValidBdPhone(sender)) {
         setError("Enter the mobile number you paid from.");
@@ -107,6 +212,12 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
           address: address.trim(),
           area,
           note: note.trim(),
+          couponCode: appliedCoupon?.code || "",
+          billingSameAsDelivery,
+          billingName: billingSameAsDelivery ? "" : billingName.trim(),
+          billingPhone: billingSameAsDelivery ? "" : billingPhone.trim(),
+          billingEmail: billingSameAsDelivery ? "" : billingEmail.trim(),
+          billingAddress: billingSameAsDelivery ? "" : billingAddress.trim(),
           pay,
           sender: pay === "cod" ? "" : sender.trim(),
           trx: pay === "cod" ? "" : trx.trim().toUpperCase(),
@@ -216,6 +327,18 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
                   {formatTaka(o.totalAmount)}
                 </p>
               </div>
+              {o.billingAddress && (
+                <div>
+                  <h3>Billing</h3>
+                  <p>
+                    {o.billingName || o.customerName}
+                    <br />
+                    {o.billingPhone || o.customerPhone}
+                    <br />
+                    {o.billingAddress}
+                  </p>
+                </div>
+              )}
             </div>
 
             {o.items.map((l) => (
@@ -240,6 +363,12 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
                 <span>Subtotal</span>
                 <span>{formatTaka(o.subtotal)}</span>
               </div>
+              {o.couponDiscount > 0 && (
+                <div style={{ color: "#34d399" }}>
+                  <span>Coupon ({o.couponCode || "DISCOUNT"})</span>
+                  <span>-{formatTaka(o.couponDiscount)}</span>
+                </div>
+              )}
               <div>
                 <span>Delivery</span>
                 <span>{formatTaka(o.shippingFee)}</span>
@@ -395,6 +524,63 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
           </section>
 
           <section className="ks">
+            <h2>Billing information</h2>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, fontSize: 14, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={billingSameAsDelivery}
+                onChange={(e) => setBillingSameAsDelivery(e.target.checked)}
+              />
+              Same as delivery information
+            </label>
+            {!billingSameAsDelivery && (
+              <>
+                <div className="f2">
+                  <div className="fld">
+                    <label htmlFor="b-name">Billing full name</label>
+                    <input
+                      id="b-name"
+                      value={billingName}
+                      onChange={(e) => setBillingName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="fld">
+                    <label htmlFor="b-phone">Billing mobile number</label>
+                    <input
+                      id="b-phone"
+                      type="tel"
+                      placeholder="01XXXXXXXXX"
+                      value={billingPhone}
+                      onChange={(e) => setBillingPhone(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="fld">
+                  <label htmlFor="b-mail">Billing email (optional)</label>
+                  <input
+                    id="b-mail"
+                    type="email"
+                    value={billingEmail}
+                    onChange={(e) => setBillingEmail(e.target.value)}
+                  />
+                </div>
+                <div className="fld">
+                  <label htmlFor="b-addr">Billing address</label>
+                  <textarea
+                    id="b-addr"
+                    rows={2}
+                    value={billingAddress}
+                    onChange={(e) => setBillingAddress(e.target.value)}
+                    required
+                  />
+                </div>
+              </>
+            )}
+          </section>
+
+          <section className="ks">
             <h2>Payment</h2>
             <p className="sub">All transactions are private and secure.</p>
             <div className="opt" id="payopt" role="radiogroup" aria-label="Payment method">
@@ -514,11 +700,52 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
                   <div className="op">{formatTaka(item.price * item.qty)}</div>
                 </div>
               ))}
+              <div style={{ margin: "14px 0", paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+                <label htmlFor="c-coupon" style={{ display: "block", fontSize: 12, opacity: 0.7, marginBottom: 6, textTransform: "uppercase", letterSpacing: ".1em" }}>
+                  Coupon code
+                </label>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    id="c-coupon"
+                    placeholder="Enter code"
+                    value={couponInput}
+                    disabled={Boolean(appliedCoupon)}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    style={{ flex: 1, minWidth: 0, padding: "8px 12px", background: "rgba(255,255,255,.04)", border: "1px solid var(--line)", color: "inherit" }}
+                  />
+                  {appliedCoupon ? (
+                    <button type="button" className="btn" onClick={handleRemoveCoupon}>
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn gold"
+                      onClick={() => void handleApplyCoupon()}
+                      disabled={checkingCoupon}
+                    >
+                      {checkingCoupon ? "..." : "Apply"}
+                    </button>
+                  )}
+                </div>
+                {couponErr && (
+                  <p style={{ color: "#e6b3a4", fontSize: 12, marginTop: 6 }}>{couponErr}</p>
+                )}
+                {couponMsg && (
+                  <p style={{ color: "#34d399", fontSize: 12, marginTop: 6 }}>{couponMsg}</p>
+                )}
+              </div>
               <div className="ot">
                 <div>
                   <span>Subtotal</span>
                   <span>{formatTaka(total)}</span>
                 </div>
+                {couponDiscount > 0 && (
+                  <div style={{ color: "#34d399" }}>
+                    <span>Coupon ({appliedCoupon?.code})</span>
+                    <span>-{formatTaka(couponDiscount)}</span>
+                  </div>
+                )}
                 <div>
                   <span>Delivery</span>
                   <span>{formatTaka(deliveryFee)}</span>

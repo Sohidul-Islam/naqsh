@@ -1,13 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { categorySchema } from "@/lib/validators";
-import { createCategory, listCategories } from "@/services/categoryService";
+import {
+  createCategory,
+  listAdminCategories,
+  listCategories,
+} from "@/services/categoryService";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const auth = await requireAdmin();
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
+    const sp = request.nextUrl.searchParams;
+    if (sp.has("page") || sp.has("search") || sp.has("active")) {
+      const activeParam = sp.get("active");
+      const isActive =
+        activeParam === "true" ? true : activeParam === "false" ? false : undefined;
+      const data = await listAdminCategories({
+        search: sp.get("search") || undefined,
+        isActive,
+        page: Number(sp.get("page") || 1),
+        pageSize: Number(sp.get("pageSize") || 20),
+      });
+      return NextResponse.json({ ok: true, data });
+    }
+
     const data = await listCategories({ activeOnly: false });
     return NextResponse.json({ ok: true, data });
   } catch (err) {

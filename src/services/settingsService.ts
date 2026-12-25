@@ -114,6 +114,10 @@ export async function getStoreSettings(): Promise<StorefrontSettings> {
   return getCachedStoreSettings();
 }
 
+export async function getFreshStoreSettings(): Promise<StorefrontSettings> {
+  return fetchStoreSettingsFromDb();
+}
+
 export async function updateStoreSettings(
   updates: Partial<StorefrontSettings>
 ): Promise<StorefrontSettings> {

@@ -11,6 +11,7 @@ import {
   Users,
   Image as ImageIcon,
   Boxes,
+  Tag,
   ListChecks,
   Settings,
   LogOut,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/banners", label: "Banners", icon: ImageIcon },
   { href: "/admin/inventory", label: "Inventory", icon: Boxes },
+  { href: "/admin/coupons", label: "Coupons", icon: Tag },
   { href: "/admin/order-statuses", label: "Order Statuses", icon: ListChecks },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];

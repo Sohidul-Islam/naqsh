@@ -9,13 +9,29 @@ export async function GET(request: NextRequest) {
 
   try {
     const sp = request.nextUrl.searchParams;
+    const statusParam = sp.get("status");
+    const publishedFilter =
+      statusParam === "published" || statusParam === "draft"
+        ? statusParam
+        : undefined;
+    const sortParam = sp.get("sort");
+    const sort =
+      sortParam === "price_asc" ||
+      sortParam === "price_desc" ||
+      sortParam === "featured" ||
+      sortParam === "name" ||
+      sortParam === "newest"
+        ? sortParam
+        : "newest";
+
     const data = await listProducts({
       search: sp.get("search") || undefined,
       categorySlug: sp.get("category") || undefined,
       publishedOnly: false,
+      publishedFilter,
       page: Number(sp.get("page") || 1),
       pageSize: Number(sp.get("pageSize") || 20),
-      sort: "newest",
+      sort,
     });
     return NextResponse.json({ ok: true, data });
   } catch (err) {

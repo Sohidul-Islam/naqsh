@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { productSchema } from "@/lib/validators";
+import { productUpdateSchema } from "@/lib/validators";
 import {
   deleteProduct,
   getProductById,
@@ -42,7 +42,7 @@ export async function PATCH(
 
   try {
     const body = await request.json().catch(() => null);
-    const parsed = productSchema.partial().safeParse(body);
+    const parsed = productUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { ok: false, error: parsed.error.issues[0]?.message || "Invalid product update" },

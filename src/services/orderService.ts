@@ -4,6 +4,8 @@ import {
   desc,
   eq,
   ilike,
+  isNull,
+  lt,
   or,
   sql,
   type SQL,
@@ -22,7 +24,8 @@ import {
 } from "@/lib/format";
 import { sendOrderTelegramNotification } from "@/lib/telegram";
 import type { OrderDetailDTO, PaginatedResult } from "@/lib/types";
-import { getStoreSettings } from "./settingsService";
+import { validateCouponForSubtotal } from "./couponService";
+import { getFreshStoreSettings } from "./settingsService";
 
 export interface CreateOrderInput {
   name: string;
@@ -31,6 +34,12 @@ export interface CreateOrderInput {
   address: string;
   area: ShippingArea;
   note?: string;
+  couponCode?: string;
+  billingSameAsDelivery?: boolean;
+  billingName?: string;
+  billingPhone?: string;
+  billingEmail?: string;
+  billingAddress?: string;
   pay: PaymentMethod;
   sender?: string;
   trx?: string;
@@ -51,10 +60,21 @@ export interface CreateOrderResult {
 
 export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   const db = getDb();
-  const settings = await getStoreSettings();
+  const settings = await getFreshStoreSettings();
   const normalizedPhone = normalizeBdPhone(input.phone);
   const normalizedSender = input.sender ? normalizeBdPhone(input.sender) : null;
   const normalizedTrx = input.trx ? input.trx.trim().toUpperCase() : null;
+  const billingSame = input.billingSameAsDelivery !== false;
+  const billingName = billingSame ? input.name : (input.billingName?.trim() || input.name);
+  const billingPhone = billingSame
+    ? normalizedPhone
+    : (input.billingPhone?.trim() ? normalizeBdPhone(input.billingPhone) : normalizedPhone);
+  const billingEmail = billingSame
+    ? (input.email || null)
+    : (input.billingEmail?.trim() || null);
+  const billingAddress = billingSame
+    ? input.address
+    : (input.billingAddress?.trim() || input.address);
 
   const orderId = await db.transaction(async (tx) => {
     let subtotal = 0;
@@ -156,7 +176,46 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 
     const shippingFee =
       input.area === "dhaka" ? settings.delivery.dhaka : settings.delivery.out;
-    const totalAmount = subtotal + shippingFee;
+
+    let couponId: number | null = null;
+    let couponCode: string | null = null;
+    let couponDiscount = 0;
+
+    if (input.couponCode?.trim()) {
+      const validation = await validateCouponForSubtotal(input.couponCode, subtotal, tx);
+      if (!validation.valid || !validation.coupon) {
+        throw new Error(validation.message || "Invalid coupon code.");
+      }
+
+      const bumped = await tx
+        .update(schema.coupons)
+        .set({
+          usedCount: sql`${schema.coupons.usedCount} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.coupons.id, validation.coupon.id),
+            or(
+              isNull(schema.coupons.usageLimit),
+              lt(schema.coupons.usedCount, schema.coupons.usageLimit)
+            )
+          )
+        )
+        .returning({ id: schema.coupons.id });
+
+      if (bumped.length === 0) {
+        throw new Error("This coupon has reached its usage limit.");
+      }
+
+      couponId = validation.coupon.id;
+      couponCode = validation.coupon.code;
+      couponDiscount = validation.discountAmount;
+    }
+
+    // Keep discountTotal consistent with subtotal - discountTotal + shippingFee = totalAmount
+    discountTotal = couponDiscount;
+    const totalAmount = Math.max(0, subtotal - couponDiscount) + shippingFee;
 
     // Upsert customer by phone
     const [existingCustomer] = await tx
@@ -217,6 +276,13 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         customerEmail: input.email || null,
         shippingAddress: input.address,
         shippingArea: input.area,
+        billingName,
+        billingPhone,
+        billingEmail,
+        billingAddress,
+        couponId,
+        couponCode,
+        couponDiscount,
         orderNote: input.note || null,
         subtotal,
         discountTotal,
@@ -328,6 +394,9 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         `- ${l.productNameSnapshot} (${l.sizeSnapshot}) x ${l.quantity}: ${formatTaka(l.lineTotal)}`
     ),
     `Subtotal: ${formatTaka(order.subtotal)}`,
+    order.couponDiscount > 0
+      ? `Coupon (${order.couponCode || "DISCOUNT"}): -${formatTaka(order.couponDiscount)}`
+      : "",
     `Delivery: ${formatTaka(order.shippingFee)}`,
     `Total: ${formatTaka(order.totalAmount)}`,
     `Payment: ${PAYMENT_METHOD_LABELS[order.paymentMethod]}${
@@ -470,6 +539,123 @@ export async function listOrders(options: {
   };
 }
 
+export async function updateOrderDetails(params: {
+  orderId: number;
+  data: {
+    customerName?: string;
+    customerPhone?: string;
+    customerEmail?: string | null;
+    shippingAddress?: string;
+    shippingArea?: ShippingArea;
+    shippingFee?: number;
+    orderNote?: string | null;
+    billingName?: string | null;
+    billingPhone?: string | null;
+    billingEmail?: string | null;
+    billingAddress?: string | null;
+  };
+  adminId: number;
+}): Promise<OrderDetailDTO> {
+  const db = getDb();
+  const settings = await getFreshStoreSettings();
+
+  await db.transaction(async (tx) => {
+    const [order] = await tx
+      .select()
+      .from(schema.orders)
+      .where(eq(schema.orders.id, params.orderId))
+      .limit(1);
+
+    if (!order) throw new Error("Order not found");
+
+    const nextArea = params.data.shippingArea ?? order.shippingArea;
+    let nextShippingFee = order.shippingFee;
+    if (params.data.shippingFee !== undefined) {
+      nextShippingFee = Math.max(0, Math.floor(params.data.shippingFee));
+    } else if (
+      params.data.shippingArea !== undefined &&
+      params.data.shippingArea !== order.shippingArea
+    ) {
+      nextShippingFee =
+        nextArea === "dhaka" ? settings.delivery.dhaka : settings.delivery.out;
+    }
+
+    const nextTotal = Math.max(0, order.subtotal - order.couponDiscount) + nextShippingFee;
+
+    const updates: Partial<typeof schema.orders.$inferInsert> = {
+      shippingArea: nextArea,
+      shippingFee: nextShippingFee,
+      totalAmount: nextTotal,
+      updatedAt: new Date(),
+    };
+
+    if (params.data.customerName !== undefined) {
+      updates.customerName = params.data.customerName.trim();
+    }
+    if (params.data.customerPhone !== undefined) {
+      updates.customerPhone = normalizeBdPhone(params.data.customerPhone);
+    }
+    if (params.data.customerEmail !== undefined) {
+      updates.customerEmail = params.data.customerEmail?.trim() || null;
+    }
+    if (params.data.shippingAddress !== undefined) {
+      updates.shippingAddress = params.data.shippingAddress.trim();
+    }
+    if (params.data.orderNote !== undefined) {
+      updates.orderNote = params.data.orderNote?.trim() || null;
+    }
+    if (params.data.billingName !== undefined) {
+      updates.billingName = params.data.billingName?.trim() || null;
+    }
+    if (params.data.billingPhone !== undefined) {
+      updates.billingPhone = params.data.billingPhone?.trim()
+        ? normalizeBdPhone(params.data.billingPhone)
+        : null;
+    }
+    if (params.data.billingEmail !== undefined) {
+      updates.billingEmail = params.data.billingEmail?.trim() || null;
+    }
+    if (params.data.billingAddress !== undefined) {
+      updates.billingAddress = params.data.billingAddress?.trim() || null;
+    }
+
+    await tx
+      .update(schema.orders)
+      .set(updates)
+      .where(eq(schema.orders.id, params.orderId));
+
+    if (nextTotal !== order.totalAmount) {
+      const [latestPayment] = await tx
+        .select({ id: schema.payments.id })
+        .from(schema.payments)
+        .where(eq(schema.payments.orderId, params.orderId))
+        .orderBy(desc(schema.payments.createdAt))
+        .limit(1);
+      if (latestPayment) {
+        await tx
+          .update(schema.payments)
+          .set({ amount: nextTotal })
+          .where(eq(schema.payments.id, latestPayment.id));
+      }
+    }
+
+    await tx.insert(schema.orderStatusHistory).values({
+      orderId: params.orderId,
+      fromStatus: order.orderStatus,
+      toStatus: order.orderStatus,
+      note:
+        nextShippingFee !== order.shippingFee
+          ? `Order billing/delivery updated (shipping fee ${formatTaka(order.shippingFee)} → ${formatTaka(nextShippingFee)}, total ${formatTaka(nextTotal)})`
+          : "Order billing/delivery details updated by admin",
+      changedByAdminId: params.adminId,
+    });
+  });
+
+  const updated = await getOrderById(params.orderId);
+  if (!updated) throw new Error("Order not found after update");
+  return updated;
+}
+
 export async function updateOrderStatus(params: {
   orderId: number;
   toStatus: OrderStatus;
@@ -478,6 +664,7 @@ export async function updateOrderStatus(params: {
   force?: boolean;
 }): Promise<OrderDetailDTO> {
   const db = getDb();
+  let stockChanged = false;
 
   await db.transaction(async (tx) => {
     const [order] = await tx
@@ -496,6 +683,90 @@ export async function updateOrderStatus(params: {
       );
     }
 
+    const isRestockTransition =
+      (params.toStatus === "cancelled" || params.toStatus === "returned") &&
+      order.orderStatus !== "cancelled" &&
+      order.orderStatus !== "returned";
+
+    const isReopenTransition =
+      (order.orderStatus === "cancelled" || order.orderStatus === "returned") &&
+      params.toStatus !== "cancelled" &&
+      params.toStatus !== "returned";
+
+    if (isRestockTransition || isReopenTransition) {
+      const items = await tx
+        .select()
+        .from(schema.orderItems)
+        .where(eq(schema.orderItems.orderId, params.orderId));
+
+      for (const item of items) {
+        if (!item.variantId) continue;
+        const [variant] = await tx
+          .select()
+          .from(schema.productVariants)
+          .where(eq(schema.productVariants.id, item.variantId))
+          .limit(1);
+        if (!variant) continue;
+
+        if (isRestockTransition) {
+          const newQty = variant.stockQty + item.quantity;
+          await tx
+            .update(schema.productVariants)
+            .set({ stockQty: newQty, updatedAt: new Date() })
+            .where(eq(schema.productVariants.id, variant.id));
+          await tx.insert(schema.inventoryLogs).values({
+            variantId: variant.id,
+            delta: item.quantity,
+            previousQty: variant.stockQty,
+            newQty,
+            reason: `Order ${order.orderNumber} ${params.toStatus}`,
+            referenceOrderId: order.id,
+            actorAdminId: params.adminId,
+          });
+          stockChanged = true;
+        } else {
+          if (variant.stockQty < item.quantity) {
+            throw new Error(
+              `Insufficient stock to reopen order for ${item.productNameSnapshot} (${item.sizeSnapshot}).`
+            );
+          }
+          const newQty = variant.stockQty - item.quantity;
+          await tx
+            .update(schema.productVariants)
+            .set({ stockQty: newQty, updatedAt: new Date() })
+            .where(eq(schema.productVariants.id, variant.id));
+          await tx.insert(schema.inventoryLogs).values({
+            variantId: variant.id,
+            delta: -item.quantity,
+            previousQty: variant.stockQty,
+            newQty,
+            reason: `Order ${order.orderNumber} reopened to ${params.toStatus}`,
+            referenceOrderId: order.id,
+            actorAdminId: params.adminId,
+          });
+          stockChanged = true;
+        }
+      }
+
+      if (isRestockTransition && order.couponId) {
+        await tx
+          .update(schema.coupons)
+          .set({
+            usedCount: sql`GREATEST(${schema.coupons.usedCount} - 1, 0)`,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.coupons.id, order.couponId));
+      } else if (isReopenTransition && order.couponId) {
+        await tx
+          .update(schema.coupons)
+          .set({
+            usedCount: sql`${schema.coupons.usedCount} + 1`,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.coupons.id, order.couponId));
+      }
+    }
+
     await tx
       .update(schema.orders)
       .set({ orderStatus: params.toStatus, updatedAt: new Date() })
@@ -509,6 +780,10 @@ export async function updateOrderStatus(params: {
       changedByAdminId: params.adminId,
     });
   });
+
+  if (stockChanged) {
+    invalidateCacheTag(CACHE_TAGS.products);
+  }
 
   const updated = await getOrderById(params.orderId);
   if (!updated) throw new Error("Order not found after update");

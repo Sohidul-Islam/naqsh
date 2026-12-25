@@ -54,6 +54,29 @@ export const bannerPlacementEnum = pgEnum("banner_placement", [
   "promo",
 ]);
 
+export const couponTypeEnum = pgEnum("coupon_type", ["percent", "fixed"]);
+
+export const coupons = pgTable(
+  "coupons",
+  {
+    id: serial("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    description: text("description").notNull().default(""),
+    discountType: couponTypeEnum("discount_type").notNull().default("percent"),
+    discountValue: integer("discount_value").notNull(),
+    minOrderAmount: integer("min_order_amount").notNull().default(0),
+    maxDiscountAmount: integer("max_discount_amount"),
+    usageLimit: integer("usage_limit"),
+    usedCount: integer("used_count").notNull().default(0),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("coupons_active_code_idx").on(table.isActive, table.code)]
+);
+
 export const adminUsers = pgTable("admin_users", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
@@ -194,6 +217,15 @@ export const orders = pgTable(
     customerEmail: text("customer_email"),
     shippingAddress: text("shipping_address").notNull(),
     shippingArea: shippingAreaEnum("shipping_area").notNull(),
+    billingName: text("billing_name"),
+    billingPhone: text("billing_phone"),
+    billingEmail: text("billing_email"),
+    billingAddress: text("billing_address"),
+    couponId: integer("coupon_id").references(() => coupons.id, {
+      onDelete: "set null",
+    }),
+    couponCode: text("coupon_code"),
+    couponDiscount: integer("coupon_discount").notNull().default(0),
     orderNote: text("order_note"),
     subtotal: integer("subtotal").notNull(),
     discountTotal: integer("discount_total").notNull().default(0),
@@ -332,3 +364,4 @@ export type PaymentMethod = (typeof paymentMethodEnum.enumValues)[number];
 export type ShippingArea = (typeof shippingAreaEnum.enumValues)[number];
 export type ProductImageKind = (typeof productImageKindEnum.enumValues)[number];
 export type BannerPlacement = (typeof bannerPlacementEnum.enumValues)[number];
+export type CouponType = (typeof couponTypeEnum.enumValues)[number];

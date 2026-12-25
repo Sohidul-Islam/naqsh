@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { OrderStatus, PaymentStatus } from "@/db/schema";
+import type { OrderStatus, PaymentStatus, ShippingArea } from "@/db/schema";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/StatusBadge";
 import {
   ALLOWED_STATUS_TRANSITIONS,
@@ -28,8 +28,39 @@ export default function AdminOrderDetailPage() {
   const [nextStatus, setNextStatus] = useState<OrderStatus>("confirmed");
   const [statusNote, setStatusNote] = useState("");
   const [nextPaymentStatus, setNextPaymentStatus] = useState<PaymentStatus>("paid");
+  const [editTrxId, setEditTrxId] = useState("");
+  const [editSenderPhone, setEditSenderPhone] = useState("");
   const [forceTransition, setForceTransition] = useState(false);
   const [updating, setUpdating] = useState(false);
+
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [dCustomerName, setDCustomerName] = useState("");
+  const [dCustomerPhone, setDCustomerPhone] = useState("");
+  const [dCustomerEmail, setDCustomerEmail] = useState("");
+  const [dShippingAddress, setDShippingAddress] = useState("");
+  const [dShippingArea, setDShippingArea] = useState<ShippingArea>("dhaka");
+  const [dShippingFee, setDShippingFee] = useState("0");
+  const [dOrderNote, setDOrderNote] = useState("");
+  const [dBillingName, setDBillingName] = useState("");
+  const [dBillingPhone, setDBillingPhone] = useState("");
+  const [dBillingEmail, setDBillingEmail] = useState("");
+  const [dBillingAddress, setDBillingAddress] = useState("");
+
+  const syncDetailsForm = (o: OrderDetailDTO) => {
+    setDCustomerName(o.customerName);
+    setDCustomerPhone(o.customerPhone);
+    setDCustomerEmail(o.customerEmail || "");
+    setDShippingAddress(o.shippingAddress);
+    setDShippingArea(o.shippingArea);
+    setDShippingFee(String(o.shippingFee));
+    setDOrderNote(o.orderNote || "");
+    setDBillingName(o.billingName || o.customerName);
+    setDBillingPhone(o.billingPhone || o.customerPhone);
+    setDBillingEmail(o.billingEmail || o.customerEmail || "");
+    setDBillingAddress(o.billingAddress || o.shippingAddress);
+    setEditTrxId(o.payments[0]?.trxId || "");
+    setEditSenderPhone(o.payments[0]?.senderPhone || "");
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,6 +78,7 @@ export default function AdminOrderDetailPage() {
       const allowed = ALLOWED_STATUS_TRANSITIONS[json.data.orderStatus];
       setNextStatus(allowed[0] ?? json.data.orderStatus);
       setNextPaymentStatus(json.data.paymentStatus);
+      syncDetailsForm(json.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
     } finally {
@@ -83,8 +115,52 @@ export default function AdminOrderDetailPage() {
         setError(json.error || "Could not update order status.");
       } else {
         setOrder(json.data);
+        syncDetailsForm(json.data);
         setStatusNote("");
         setSuccess("Order status updated.");
+      }
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleDetailsUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order) return;
+    setError("");
+    setSuccess("");
+    setUpdating(true);
+    try {
+      const payload = {
+        customerName: dCustomerName.trim(),
+        customerPhone: dCustomerPhone.trim(),
+        customerEmail: dCustomerEmail.trim() || null,
+        shippingAddress: dShippingAddress.trim(),
+        shippingArea: dShippingArea,
+        shippingFee: Number(dShippingFee),
+        orderNote: dOrderNote.trim() || null,
+        billingName: dBillingName.trim() || null,
+        billingPhone: dBillingPhone.trim() || null,
+        billingEmail: dBillingEmail.trim() || null,
+        billingAddress: dBillingAddress.trim() || null,
+      };
+      const res = await fetch(`/api/admin/orders/${order.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: OrderDetailDTO;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.data) {
+        setError(json.error || "Could not update order details.");
+      } else {
+        setOrder(json.data);
+        syncDetailsForm(json.data);
+        setEditingDetails(false);
+        setSuccess("Billing & delivery information updated.");
       }
     } finally {
       setUpdating(false);
@@ -101,7 +177,11 @@ export default function AdminOrderDetailPage() {
       const res = await fetch(`/api/admin/orders/${order.id}/payment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextPaymentStatus }),
+        body: JSON.stringify({
+          status: nextPaymentStatus,
+          trxId: editTrxId.trim() || undefined,
+          senderPhone: editSenderPhone.trim() || undefined,
+        }),
       });
       const json = (await res.json()) as {
         ok: boolean;
@@ -112,6 +192,7 @@ export default function AdminOrderDetailPage() {
         setError(json.error || "Could not update payment status.");
       } else {
         setOrder(json.data);
+        syncDetailsForm(json.data);
         setSuccess("Payment status updated.");
       }
     } finally {
@@ -194,10 +275,12 @@ export default function AdminOrderDetailPage() {
                 <span style={{ opacity: 0.7 }}>Subtotal</span>
                 <span>{formatTaka(order.subtotal)}</span>
               </div>
-              {order.discountTotal > 0 && (
+              {(order.couponDiscount > 0 || order.discountTotal > 0) && (
                 <div style={{ display: "flex", justifyContent: "space-between", color: "#34d399" }}>
-                  <span>Discounts</span>
-                  <span>-{formatTaka(order.discountTotal)}</span>
+                  <span>
+                    {order.couponCode ? `Coupon (${order.couponCode})` : "Discounts"}
+                  </span>
+                  <span>-{formatTaka(order.couponDiscount || order.discountTotal)}</span>
                 </div>
               )}
               <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -237,25 +320,115 @@ export default function AdminOrderDetailPage() {
 
         <div>
           <div className="adm-card" style={{ marginBottom: 18 }}>
-            <h2 className="adm-section-title">Customer &amp; Shipping</h2>
-            <p style={{ fontSize: 14, marginBottom: 6 }}>
-              <strong>{order.customerName}</strong>
-            </p>
-            <p style={{ fontSize: 14, opacity: 0.8 }}>{order.customerPhone}</p>
-            {order.customerEmail && (
-              <p style={{ fontSize: 14, opacity: 0.8 }}>{order.customerEmail}</p>
-            )}
-            <hr className="adm-divider" />
-            <p style={{ fontSize: 14, opacity: 0.85 }}>{order.shippingAddress}</p>
-            <p style={{ fontSize: 13, color: "#d9c28f", marginTop: 4 }}>
-              {AREA_LABELS[order.shippingArea]}
-            </p>
-            {order.orderNote && (
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
+              <h2 className="adm-section-title" style={{ margin: 0 }}>Delivery &amp; Billing</h2>
+              <button
+                type="button"
+                className="adm-btn sm"
+                onClick={() => {
+                  syncDetailsForm(order);
+                  setEditingDetails((prev) => !prev);
+                }}
+              >
+                {editingDetails ? "Cancel" : "Edit"}
+              </button>
+            </div>
+
+            {!editingDetails ? (
               <>
+                <p style={{ fontSize: 12, opacity: 0.6, marginBottom: 4 }}>Delivery Information</p>
+                <p style={{ fontSize: 14, marginBottom: 4 }}>
+                  <strong>{order.customerName}</strong>
+                </p>
+                <p style={{ fontSize: 14, opacity: 0.8 }}>{order.customerPhone}</p>
+                {order.customerEmail && (
+                  <p style={{ fontSize: 14, opacity: 0.8 }}>{order.customerEmail}</p>
+                )}
+                <p style={{ fontSize: 14, opacity: 0.85, marginTop: 6 }}>{order.shippingAddress}</p>
+                <p style={{ fontSize: 13, color: "#d9c28f", marginTop: 4 }}>
+                  {AREA_LABELS[order.shippingArea]} · {formatTaka(order.shippingFee)}
+                </p>
+                {order.orderNote && (
+                  <p style={{ fontSize: 13, opacity: 0.8, marginTop: 8 }}>
+                    <span style={{ opacity: 0.6 }}>Note: </span>
+                    {order.orderNote}
+                  </p>
+                )}
                 <hr className="adm-divider" />
-                <p style={{ fontSize: 12, opacity: 0.6 }}>Customer Note:</p>
-                <p style={{ fontSize: 14 }}>{order.orderNote}</p>
+                <p style={{ fontSize: 12, opacity: 0.6, marginBottom: 4 }}>Billing Information</p>
+                <p style={{ fontSize: 14, marginBottom: 4 }}>
+                  <strong>{order.billingName || order.customerName}</strong>
+                </p>
+                <p style={{ fontSize: 14, opacity: 0.8 }}>
+                  {order.billingPhone || order.customerPhone}
+                </p>
+                {(order.billingEmail || order.customerEmail) && (
+                  <p style={{ fontSize: 14, opacity: 0.8 }}>
+                    {order.billingEmail || order.customerEmail}
+                  </p>
+                )}
+                <p style={{ fontSize: 14, opacity: 0.85, marginTop: 6 }}>
+                  {order.billingAddress || order.shippingAddress}
+                </p>
               </>
+            ) : (
+              <form onSubmit={handleDetailsUpdate} style={{ display: "grid", gap: 10 }}>
+                <p style={{ fontSize: 12, opacity: 0.65, margin: 0 }}>Delivery</p>
+                <div className="adm-field">
+                  <label>Customer Name</label>
+                  <input className="adm-input" value={dCustomerName} onChange={(e) => setDCustomerName(e.target.value)} required />
+                </div>
+                <div className="adm-field">
+                  <label>Customer Phone</label>
+                  <input className="adm-input" value={dCustomerPhone} onChange={(e) => setDCustomerPhone(e.target.value)} required />
+                </div>
+                <div className="adm-field">
+                  <label>Customer Email</label>
+                  <input type="email" className="adm-input" value={dCustomerEmail} onChange={(e) => setDCustomerEmail(e.target.value)} />
+                </div>
+                <div className="adm-field">
+                  <label>Shipping Address</label>
+                  <textarea className="adm-textarea" value={dShippingAddress} onChange={(e) => setDShippingAddress(e.target.value)} required />
+                </div>
+                <div className="adm-form-grid">
+                  <div className="adm-field">
+                    <label>Delivery Area</label>
+                    <select className="adm-select" value={dShippingArea} onChange={(e) => setDShippingArea(e.target.value as ShippingArea)}>
+                      <option value="dhaka">Inside Dhaka</option>
+                      <option value="out">Outside Dhaka</option>
+                    </select>
+                  </div>
+                  <div className="adm-field">
+                    <label>Delivery Fee (BDT)</label>
+                    <input type="number" min={0} className="adm-input" value={dShippingFee} onChange={(e) => setDShippingFee(e.target.value)} />
+                  </div>
+                </div>
+                <div className="adm-field">
+                  <label>Order Note</label>
+                  <input className="adm-input" value={dOrderNote} onChange={(e) => setDOrderNote(e.target.value)} />
+                </div>
+                <hr className="adm-divider" />
+                <p style={{ fontSize: 12, opacity: 0.65, margin: 0 }}>Billing</p>
+                <div className="adm-field">
+                  <label>Billing Name</label>
+                  <input className="adm-input" value={dBillingName} onChange={(e) => setDBillingName(e.target.value)} />
+                </div>
+                <div className="adm-field">
+                  <label>Billing Phone</label>
+                  <input className="adm-input" value={dBillingPhone} onChange={(e) => setDBillingPhone(e.target.value)} />
+                </div>
+                <div className="adm-field">
+                  <label>Billing Email</label>
+                  <input type="email" className="adm-input" value={dBillingEmail} onChange={(e) => setDBillingEmail(e.target.value)} />
+                </div>
+                <div className="adm-field">
+                  <label>Billing Address</label>
+                  <textarea className="adm-textarea" value={dBillingAddress} onChange={(e) => setDBillingAddress(e.target.value)} />
+                </div>
+                <button type="submit" className="adm-btn primary" disabled={updating}>
+                  Save Billing &amp; Delivery
+                </button>
+              </form>
             )}
           </div>
 
@@ -341,6 +514,22 @@ export default function AdminOrderDetailPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="adm-field">
+                <label>Sender Phone (optional)</label>
+                <input
+                  className="adm-input"
+                  value={editSenderPhone}
+                  onChange={(e) => setEditSenderPhone(e.target.value)}
+                />
+              </div>
+              <div className="adm-field">
+                <label>Transaction ID (optional)</label>
+                <input
+                  className="adm-input"
+                  value={editTrxId}
+                  onChange={(e) => setEditTrxId(e.target.value.toUpperCase())}
+                />
               </div>
               <button
                 type="submit"

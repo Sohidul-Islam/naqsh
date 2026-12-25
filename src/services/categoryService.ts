@@ -1,9 +1,9 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { getDb, getHttpDb, isDatabaseConfigured, schema } from "@/db";
 import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 import { slugify } from "@/lib/format";
-import type { CategorySummaryDTO } from "@/lib/types";
+import type { CategorySummaryDTO, PaginatedResult } from "@/lib/types";
 
 async function queryCategories(options?: {
   activeOnly?: boolean;
@@ -11,6 +11,37 @@ async function queryCategories(options?: {
   if (!isDatabaseConfigured()) return [];
 
   const db = getHttpDb();
+  if (options?.activeOnly) {
+    const rows = await db
+      .select({
+        id: schema.categories.id,
+        name: schema.categories.name,
+        slug: schema.categories.slug,
+        description: schema.categories.description,
+        imageUrl: schema.categories.imageUrl,
+        sortOrder: schema.categories.sortOrder,
+        isActive: schema.categories.isActive,
+        productCount: sql<number>`count(${schema.products.id})::int`,
+      })
+      .from(schema.categories)
+      .leftJoin(
+        schema.productCategories,
+        eq(schema.categories.id, schema.productCategories.categoryId)
+      )
+      .leftJoin(
+        schema.products,
+        and(
+          eq(schema.productCategories.productId, schema.products.id),
+          eq(schema.products.isPublished, true)
+        )
+      )
+      .where(eq(schema.categories.isActive, true))
+      .groupBy(schema.categories.id)
+      .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name));
+
+    return rows;
+  }
+
   const rows = await db
     .select({
       id: schema.categories.id,
@@ -27,11 +58,76 @@ async function queryCategories(options?: {
       schema.productCategories,
       eq(schema.categories.id, schema.productCategories.categoryId)
     )
-    .where(options?.activeOnly ? eq(schema.categories.isActive, true) : undefined)
     .groupBy(schema.categories.id)
     .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name));
 
   return rows;
+}
+
+export async function listAdminCategories(options: {
+  search?: string;
+  isActive?: boolean;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<PaginatedResult<CategorySummaryDTO>> {
+  const page = Math.max(1, options.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 20));
+  if (!isDatabaseConfigured()) {
+    return { items: [], total: 0, page, pageSize, totalPages: 0 };
+  }
+
+  const db = getDb();
+  const conditions: SQL[] = [];
+  if (options.isActive !== undefined) {
+    conditions.push(eq(schema.categories.isActive, options.isActive));
+  }
+  if (options.search?.trim()) {
+    const q = `%${options.search.trim()}%`;
+    conditions.push(
+      or(
+        ilike(schema.categories.name, q),
+        ilike(schema.categories.slug, q),
+        ilike(schema.categories.description, q)
+      )!
+    );
+  }
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  const [countRow] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(schema.categories)
+    .where(whereClause);
+
+  const total = countRow?.count ?? 0;
+  const rows = await db
+    .select({
+      id: schema.categories.id,
+      name: schema.categories.name,
+      slug: schema.categories.slug,
+      description: schema.categories.description,
+      imageUrl: schema.categories.imageUrl,
+      sortOrder: schema.categories.sortOrder,
+      isActive: schema.categories.isActive,
+      productCount: sql<number>`count(${schema.productCategories.productId})::int`,
+    })
+    .from(schema.categories)
+    .leftJoin(
+      schema.productCategories,
+      eq(schema.categories.id, schema.productCategories.categoryId)
+    )
+    .where(whereClause)
+    .groupBy(schema.categories.id)
+    .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
+
+  return {
+    items: rows,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize),
+  };
 }
 
 const getCachedActiveCategories = unstable_cache(

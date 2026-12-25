@@ -1,5 +1,6 @@
 import type {
   BannerPlacement,
+  CouponType,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -148,6 +149,30 @@ export interface PaymentRecordDTO {
   createdAt: string;
 }
 
+export interface CouponDTO {
+  id: number;
+  code: string;
+  description: string;
+  discountType: CouponType;
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount: number | null;
+  usageLimit: number | null;
+  usedCount: number;
+  startsAt: string | null;
+  expiresAt: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CouponValidationResult {
+  valid: boolean;
+  coupon?: CouponDTO;
+  discountAmount: number;
+  message?: string;
+}
+
 export interface OrderDetailDTO {
   id: number;
   orderNumber: string;
@@ -157,6 +182,13 @@ export interface OrderDetailDTO {
   customerEmail: string | null;
   shippingAddress: string;
   shippingArea: ShippingArea;
+  billingName: string | null;
+  billingPhone: string | null;
+  billingEmail: string | null;
+  billingAddress: string | null;
+  couponId: number | null;
+  couponCode: string | null;
+  couponDiscount: number;
   orderNote: string | null;
   subtotal: number;
   discountTotal: number;

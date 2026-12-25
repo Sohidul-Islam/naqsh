@@ -5,23 +5,38 @@ import Link from "next/link";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ActiveBadge } from "@/components/admin/StatusBadge";
 import { formatTaka } from "@/lib/format";
-import type { PaginatedResult, ProductDTO } from "@/lib/types";
+import type { CategorySummaryDTO, PaginatedResult, ProductDTO } from "@/lib/types";
 
 export default function AdminProductsPage() {
   const [data, setData] = useState<PaginatedResult<ProductDTO> | null>(null);
+  const [categories, setCategories] = useState<CategorySummaryDTO[]>([]);
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ProductDTO | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    fetch("/api/admin/categories")
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.ok && Array.isArray(json.data)) setCategories(json.data);
+      })
+      .catch(() => {});
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const qs = new URLSearchParams({ page: String(page), pageSize: "15" });
+      const qs = new URLSearchParams({ page: String(page), pageSize: "15", sort });
       if (search.trim()) qs.set("search", search.trim());
+      if (category) qs.set("category", category);
+      if (statusFilter) qs.set("status", statusFilter);
       const res = await fetch(`/api/admin/products?${qs.toString()}`);
       const json = (await res.json()) as {
         ok: boolean;
@@ -37,7 +52,7 @@ export default function AdminProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, category, statusFilter, sort]);
 
   useEffect(() => {
     void load();
@@ -87,13 +102,57 @@ export default function AdminProductsPage() {
           <input
             type="search"
             className="adm-input"
-            style={{ maxWidth: 320 }}
+            style={{ maxWidth: 260 }}
             placeholder="Search by name, SKU, or type..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <select
+            className="adm-select"
+            style={{ maxWidth: 180 }}
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All Categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <select
+            className="adm-select"
+            style={{ maxWidth: 150 }}
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All Status</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+          </select>
+          <select
+            className="adm-select"
+            style={{ maxWidth: 170 }}
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="newest">Sort: Newest</option>
+            <option value="featured">Sort: Featured</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="name">Name: A–Z</option>
+          </select>
           <button type="submit" className="adm-btn">
-            Search
+            Filter
           </button>
         </form>
 

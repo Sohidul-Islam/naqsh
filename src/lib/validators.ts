@@ -51,28 +51,197 @@ export const productSpecSchema = z.tuple([
   z.string().trim().min(1).max(200),
 ]);
 
-export const productSchema = z.object({
-  name: z.string().trim().min(2, "Product name is required").max(120),
-  slug: z
+export const productSchema = z
+  .object({
+    name: z.string().trim().min(2, "Product name is required").max(120),
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(100)
+      .regex(/^[a-z0-9-]+$/, "Slug may only contain lowercase letters, numbers, and hyphens")
+      .optional(),
+    sku: z.string().trim().min(2, "SKU is required").max(60),
+    type: z.string().trim().min(1).max(100).default("Panjabi"),
+    description: z.string().trim().max(3000).default(""),
+    price: z.coerce.number().int().min(1, "Price must be positive").max(500000),
+    discountPrice: z.coerce.number().int().min(1).max(500000).nullable().optional(),
+    isPublished: z.boolean().default(true),
+    isFeatured: z.boolean().default(false),
+    heroOrder: z.coerce.number().int().min(1).max(20).nullable().optional(),
+    headOffset: z.coerce.number().min(0).max(0.5).default(0.03),
+    specs: z.array(productSpecSchema).default([]),
+    categoryIds: z.array(z.coerce.number().int().positive()).default([]),
+    images: z.array(productImageInputSchema).default([]),
+    variants: z.array(productVariantInputSchema).min(1, "Add at least one variant"),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discountPrice != null && data.discountPrice >= data.price) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["discountPrice"],
+        message: "Discount price must be lower than the regular price",
+      });
+    }
+  });
+
+export const productUpdateSchema = z
+  .object({
+    name: z.string().trim().min(2, "Product name is required").max(120).optional(),
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(100)
+      .regex(/^[a-z0-9-]+$/, "Slug may only contain lowercase letters, numbers, and hyphens")
+      .optional(),
+    sku: z.string().trim().min(2, "SKU is required").max(60).optional(),
+    type: z.string().trim().min(1).max(100).optional(),
+    description: z.string().trim().max(3000).optional(),
+    price: z.coerce.number().int().min(1, "Price must be positive").max(500000).optional(),
+    discountPrice: z.coerce.number().int().min(1).max(500000).nullable().optional(),
+    isPublished: z.boolean().optional(),
+    isFeatured: z.boolean().optional(),
+    heroOrder: z.coerce.number().int().min(1).max(20).nullable().optional(),
+    headOffset: z.coerce.number().min(0).max(0.5).optional(),
+    specs: z.array(productSpecSchema).optional(),
+    categoryIds: z.array(z.coerce.number().int().positive()).optional(),
+    images: z.array(productImageInputSchema).optional(),
+    variants: z.array(productVariantInputSchema).min(1, "Add at least one variant").optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.price != null &&
+      data.discountPrice != null &&
+      data.discountPrice >= data.price
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["discountPrice"],
+        message: "Discount price must be lower than the regular price",
+      });
+    }
+  });
+
+export const couponSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(2, "Coupon code must be at least 2 characters")
+      .max(40)
+      .transform((v) => v.toUpperCase())
+      .refine(
+        (v) => /^[A-Z0-9_-]+$/.test(v),
+        "Coupon code may only contain letters, numbers, hyphens, and underscores"
+      ),
+    description: z.string().trim().max(300).default(""),
+    discountType: z.enum(["percent", "fixed"]).default("percent"),
+    discountValue: z.coerce.number().int().min(1, "Discount value must be positive").max(500000),
+    minOrderAmount: z.coerce.number().int().min(0).max(500000).default(0),
+    maxDiscountAmount: z.coerce.number().int().min(1).max(500000).nullable().optional(),
+    usageLimit: z.coerce.number().int().min(1).max(1000000).nullable().optional(),
+    startsAt: z.string().trim().nullable().optional().or(z.literal("")),
+    expiresAt: z.string().trim().nullable().optional().or(z.literal("")),
+    isActive: z.boolean().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discountType === "percent" && data.discountValue > 100) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["discountValue"],
+        message: "Percentage discount cannot exceed 100%",
+      });
+    }
+    if (data.startsAt && data.expiresAt) {
+      const s = new Date(data.startsAt).getTime();
+      const e = new Date(data.expiresAt).getTime();
+      if (Number.isFinite(s) && Number.isFinite(e) && e <= s) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["expiresAt"],
+          message: "Expiry date must be after start date",
+        });
+      }
+    }
+  });
+
+export const couponUpdateSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .transform((v) => v.toUpperCase())
+      .refine(
+        (v) => /^[A-Z0-9_-]+$/.test(v),
+        "Coupon code may only contain letters, numbers, hyphens, and underscores"
+      )
+      .optional(),
+    description: z.string().trim().max(300).optional(),
+    discountType: z.enum(["percent", "fixed"]).optional(),
+    discountValue: z.coerce.number().int().min(1).max(500000).optional(),
+    minOrderAmount: z.coerce.number().int().min(0).max(500000).optional(),
+    maxDiscountAmount: z.coerce.number().int().min(1).max(500000).nullable().optional(),
+    usageLimit: z.coerce.number().int().min(1).max(1000000).nullable().optional(),
+    startsAt: z.string().trim().nullable().optional().or(z.literal("")),
+    expiresAt: z.string().trim().nullable().optional().or(z.literal("")),
+    isActive: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.discountType === "percent" &&
+      data.discountValue != null &&
+      data.discountValue > 100
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["discountValue"],
+        message: "Percentage discount cannot exceed 100%",
+      });
+    }
+  });
+
+export const validateCouponSchema = z.object({
+  code: z.string().trim().min(1, "Enter a coupon code").max(40),
+  subtotal: z.coerce.number().int().min(0, "Invalid subtotal").max(10000000),
+});
+
+export const updateOrderDetailsSchema = z.object({
+  customerName: z.string().trim().min(2).max(80).optional(),
+  customerPhone: z
     .string()
     .trim()
-    .min(2)
-    .max(100)
-    .regex(/^[a-z0-9-]+$/, "Slug may only contain lowercase letters, numbers, and hyphens")
+    .refine(isValidBdPhone, "Enter a valid Bangladesh mobile number")
     .optional(),
-  sku: z.string().trim().min(2, "SKU is required").max(60),
-  type: z.string().trim().min(1).max(100).default("Panjabi"),
-  description: z.string().trim().max(3000).default(""),
-  price: z.coerce.number().int().min(1, "Price must be positive").max(500000),
-  discountPrice: z.coerce.number().int().min(1).max(500000).nullable().optional(),
-  isPublished: z.boolean().default(true),
-  isFeatured: z.boolean().default(false),
-  heroOrder: z.coerce.number().int().min(1).max(20).nullable().optional(),
-  headOffset: z.coerce.number().min(0).max(0.5).default(0.03),
-  specs: z.array(productSpecSchema).default([]),
-  categoryIds: z.array(z.coerce.number().int().positive()).default([]),
-  images: z.array(productImageInputSchema).default([]),
-  variants: z.array(productVariantInputSchema).min(1, "Add at least one variant"),
+  customerEmail: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  shippingAddress: z.string().trim().min(5).max(350).optional(),
+  shippingArea: z.enum(["dhaka", "out"]).optional(),
+  shippingFee: z.coerce.number().int().min(0).max(10000).optional(),
+  orderNote: z.string().trim().max(300).nullable().optional().or(z.literal("")),
+  billingName: z.string().trim().max(80).nullable().optional().or(z.literal("")),
+  billingPhone: z
+    .string()
+    .trim()
+    .refine((v) => !v || isValidBdPhone(v), "Enter a valid billing mobile number")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  billingEmail: z
+    .string()
+    .trim()
+    .email("Enter a valid billing email address")
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  billingAddress: z.string().trim().max(350).nullable().optional().or(z.literal("")),
 });
 
 export const checkoutItemSchema = z.object({
@@ -99,12 +268,46 @@ export const createOrderSchema = z
     address: z.string().trim().min(8, "Please provide a complete delivery address").max(350),
     area: z.enum(["dhaka", "out"]),
     note: z.string().trim().max(300).optional().or(z.literal("")),
+    couponCode: z.string().trim().max(40).optional().or(z.literal("")),
+    billingSameAsDelivery: z.boolean().default(true),
+    billingName: z.string().trim().max(80).optional().or(z.literal("")),
+    billingPhone: z.string().trim().max(25).optional().or(z.literal("")),
+    billingEmail: z
+      .string()
+      .trim()
+      .email("Enter a valid billing email address")
+      .optional()
+      .or(z.literal("")),
+    billingAddress: z.string().trim().max(350).optional().or(z.literal("")),
     pay: z.enum(["cod", "bkash", "nagad", "rocket", "upay"]),
     sender: z.string().trim().max(25).optional().or(z.literal("")),
     trx: z.string().trim().max(25).optional().or(z.literal("")),
     items: z.array(checkoutItemSchema).min(1, "Your bag is empty").max(20),
   })
   .superRefine((data, ctx) => {
+    if (data.billingSameAsDelivery === false) {
+      if (!data.billingName || data.billingName.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["billingName"],
+          message: "Billing full name is required",
+        });
+      }
+      if (!data.billingPhone || !isValidBdPhone(data.billingPhone)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["billingPhone"],
+          message: "Enter a valid billing mobile number",
+        });
+      }
+      if (!data.billingAddress || data.billingAddress.trim().length < 8) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["billingAddress"],
+          message: "Please provide a complete billing address",
+        });
+      }
+    }
     if (data.pay !== "cod") {
       if (!data.sender || !isValidBdPhone(data.sender)) {
         ctx.addIssue({

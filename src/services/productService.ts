@@ -30,6 +30,7 @@ export interface ProductQueryOptions {
   size?: string;
   inStockOnly?: boolean;
   publishedOnly?: boolean;
+  publishedFilter?: "published" | "draft";
   featuredOnly?: boolean;
   sort?: "newest" | "price_asc" | "price_desc" | "featured" | "name";
   page?: number;
@@ -209,6 +210,10 @@ export async function listProducts(
 
   if (options.publishedOnly) {
     conditions.push(eq(schema.products.isPublished, true));
+  } else if (options.publishedFilter === "published") {
+    conditions.push(eq(schema.products.isPublished, true));
+  } else if (options.publishedFilter === "draft") {
+    conditions.push(eq(schema.products.isPublished, false));
   }
   if (options.featuredOnly) {
     conditions.push(eq(schema.products.isFeatured, true));
@@ -284,10 +289,16 @@ export async function listProducts(
   let orderByCols;
   switch (options.sort) {
     case "price_asc":
-      orderByCols = [asc(schema.products.price), asc(schema.products.id)];
+      orderByCols = [
+        asc(sql`coalesce(${schema.products.discountPrice}, ${schema.products.price})`),
+        asc(schema.products.id),
+      ];
       break;
     case "price_desc":
-      orderByCols = [desc(schema.products.price), asc(schema.products.id)];
+      orderByCols = [
+        desc(sql`coalesce(${schema.products.discountPrice}, ${schema.products.price})`),
+        asc(schema.products.id),
+      ];
       break;
     case "name":
       orderByCols = [asc(schema.products.name)];
@@ -457,7 +468,7 @@ export async function createProduct(input: ProductInput): Promise<ProductDTO> {
 
   const hydrated = await getProductById(productId);
   if (!hydrated) throw new Error("Failed to load created product");
-  invalidateCacheTag(CACHE_TAGS.products);
+  invalidateCacheTag(CACHE_TAGS.products, CACHE_TAGS.categories);
   return hydrated;
 }
 
@@ -468,11 +479,22 @@ export async function updateProduct(
   const db = getDb();
 
   const [existing] = await db
-    .select({ id: schema.products.id })
+    .select({
+      id: schema.products.id,
+      price: schema.products.price,
+      discountPrice: schema.products.discountPrice,
+    })
     .from(schema.products)
     .where(eq(schema.products.id, id))
     .limit(1);
   if (!existing) return null;
+
+  const nextPrice = input.price ?? existing.price;
+  const nextDiscountPrice =
+    input.discountPrice !== undefined ? input.discountPrice : existing.discountPrice;
+  if (nextDiscountPrice != null && nextDiscountPrice >= nextPrice) {
+    throw new Error("Discount price must be lower than the regular price");
+  }
 
   await db.transaction(async (tx) => {
     const updates: Partial<typeof schema.products.$inferInsert> = {
@@ -571,7 +593,7 @@ export async function updateProduct(
     }
   });
 
-  invalidateCacheTag(CACHE_TAGS.products);
+  invalidateCacheTag(CACHE_TAGS.products, CACHE_TAGS.categories);
   return getProductById(id);
 }
 
@@ -581,6 +603,6 @@ export async function deleteProduct(id: number): Promise<boolean> {
     .delete(schema.products)
     .where(eq(schema.products.id, id))
     .returning({ id: schema.products.id });
-  invalidateCacheTag(CACHE_TAGS.products);
+  invalidateCacheTag(CACHE_TAGS.products, CACHE_TAGS.categories);
   return deleted.length > 0;
 }

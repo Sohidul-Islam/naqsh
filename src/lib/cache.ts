@@ -5,6 +5,7 @@ export const CACHE_TAGS = {
   categories: "categories",
   banners: "banners",
   settings: "settings",
+  coupons: "coupons",
 } as const;
 
 export function invalidateCacheTag(...tags: string[]): void {
