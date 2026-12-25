@@ -32,6 +32,13 @@ export interface StorefrontSettings {
     collectionLabel: string;
     countdownNote: string;
   };
+  announcements: {
+    enabled: boolean;
+    items: string[];
+    ctaText: string;
+    ctaLink: string;
+    showCountdown: boolean;
+  };
   orderStatusConfig: Record<
     OrderStatus,
     { label: string; color: string; description: string }

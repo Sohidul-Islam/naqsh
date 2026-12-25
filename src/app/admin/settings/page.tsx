@@ -40,6 +40,10 @@ export default function AdminSettingsPage() {
           payment: settings.payment,
           contact: settings.contact,
           campaign: settings.campaign,
+          announcements: {
+            ...settings.announcements,
+            items: settings.announcements.items.map((s) => s.trim()).filter(Boolean),
+          },
         }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
@@ -236,6 +240,137 @@ export default function AdminSettingsPage() {
               />
             </div>
           </div>
+        </div>
+
+        <div className="adm-card" style={{ marginBottom: 18 }}>
+          <h2 className="adm-section-title">Announcements &amp; Drop Section</h2>
+          <div style={{ display: "flex", gap: 24, flexWrap: "wrap", marginBottom: 16 }}>
+            <label className="adm-check-row">
+              <input
+                type="checkbox"
+                checked={settings.announcements.enabled}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    announcements: {
+                      ...settings.announcements,
+                      enabled: e.target.checked,
+                    },
+                  })
+                }
+              />
+              Show Announcement Bar
+            </label>
+            <label className="adm-check-row">
+              <input
+                type="checkbox"
+                checked={settings.announcements.showCountdown}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    announcements: {
+                      ...settings.announcements,
+                      showCountdown: e.target.checked,
+                    },
+                  })
+                }
+              />
+              Show Countdown Drop Section
+            </label>
+          </div>
+
+          <div className="adm-form-grid" style={{ marginBottom: 14 }}>
+            <div className="adm-field">
+              <label>Announcement CTA Button Text (optional)</label>
+              <input
+                className="adm-input"
+                placeholder="Shop Now"
+                value={settings.announcements.ctaText}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    announcements: {
+                      ...settings.announcements,
+                      ctaText: e.target.value,
+                    },
+                  })
+                }
+              />
+            </div>
+            <div className="adm-field">
+              <label>Announcement CTA Link</label>
+              <input
+                className="adm-input"
+                placeholder="/shop"
+                value={settings.announcements.ctaLink}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    announcements: {
+                      ...settings.announcements,
+                      ctaLink: e.target.value,
+                    },
+                  })
+                }
+              />
+            </div>
+          </div>
+
+          <div className="adm-field">
+            <label>Announcement Messages</label>
+            <div style={{ display: "grid", gap: 8 }}>
+              {settings.announcements.items.map((msg, idx) => (
+                <div key={idx} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input
+                    className="adm-input"
+                    value={msg}
+                    placeholder="e.g. Eid-ul-Fitr 2027 Collection — Now Live"
+                    onChange={(e) => {
+                      const next = [...settings.announcements.items];
+                      next[idx] = e.target.value;
+                      setSettings({
+                        ...settings,
+                        announcements: { ...settings.announcements, items: next },
+                      });
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="adm-btn sm danger"
+                    onClick={() => {
+                      const next = settings.announcements.items.filter((_, i) => i !== idx);
+                      setSettings({
+                        ...settings,
+                        announcements: { ...settings.announcements, items: next },
+                      });
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+              {settings.announcements.items.length < 12 && (
+                <div>
+                  <button
+                    type="button"
+                    className="adm-btn sm"
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        announcements: {
+                          ...settings.announcements,
+                          items: [...settings.announcements.items, ""],
+                        },
+                      })
+                    }
+                  >
+                    + Add Announcement
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
           <button type="submit" className="adm-btn primary" disabled={saving}>
             {saving ? "Saving..." : "Save Store Settings"}
           </button>

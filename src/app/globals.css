@@ -320,3 +320,95 @@ a.ar{display:block;color:inherit}.card .im{display:block}.card h3 a{text-decorat
 .store-wrap{min-height:100vh}
 .db-banner{max-width:960px;margin:24px auto 0;padding:14px 20px;border:1px dashed rgba(217,194,143,.45);border-radius:8px;font-size:14px;text-align:center;opacity:.85}
 .header-links{display:flex;align-items:center;gap:8px}
+
+/* ===== Active Nav + Mobile Navigation Drawer ===== */
+.pill a.active{background:rgba(230,204,147,.22);color:var(--gold);box-shadow:inset 0 0 0 1px rgba(230,204,147,.32)}
+.hdr-actions{display:flex;align-items:center;gap:8px}
+.mob-menu-btn{display:none;width:36px;height:36px;border-radius:99px;border:1px solid rgba(230,204,147,.28);background:rgba(247,241,227,.11);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);align-items:center;justify-content:center;flex-direction:column;gap:5px;padding:0;transition:border-color .25s,background .25s}
+.mob-menu-btn span{display:block;width:15px;height:1.5px;background:var(--ivory);border-radius:2px;transition:transform .25s ease,opacity .2s ease}
+.mob-menu-btn.open{border-color:var(--gold);background:rgba(230,204,147,.2)}
+.mob-menu-btn.open span:first-child{transform:translateY(3.25px) rotate(45deg)}
+.mob-menu-btn.open span:last-child{transform:translateY(-3.25px) rotate(-45deg)}
+.mob-nav-ov{position:fixed;inset:0;z-index:18;background:rgba(0,0,0,.52);opacity:0;pointer-events:none;transition:opacity .28s ease}
+.mob-nav-ov.open{opacity:1;pointer-events:auto}
+.mob-nav{position:fixed;left:12px;right:12px;top:calc(62px + env(safe-area-inset-top,0px));z-index:19;display:grid;gap:4px;padding:12px;border-radius:16px;border:1px solid rgba(230,204,147,.32);background:rgba(9,26,24,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 24px 54px rgba(0,0,0,.55);opacity:0;translate:0 -12px;pointer-events:none;transition:opacity .25s ease,translate .3s cubic-bezier(.2,.7,.2,1)}
+.mob-nav.open{opacity:1;translate:0 0;pointer-events:auto}
+.mob-nav a{padding:11px 14px;border-radius:10px;text-decoration:none;font-size:15px;color:var(--ivory);border:1px solid transparent;transition:background .2s,border-color .2s,color .2s}
+.mob-nav a:hover{background:rgba(230,204,147,.12);border-color:rgba(230,204,147,.24);color:var(--gold)}
+.mob-nav .mob-nav-wa{margin-top:6px;text-align:center;border-color:rgba(230,204,147,.38);background:rgba(230,204,147,.08);color:var(--gold);font-weight:500}
+@media(max-width:760px){.pill{display:none!important}.mob-menu-btn{display:inline-flex}body.ckv .mob-menu-btn{display:none}}
+
+/* ===== Sleek Compact Announcement Bar ===== */
+.mq{position:relative;display:flex;align-items:center;gap:14px;padding:9px clamp(12px,3vw,36px);border-block:1px solid rgba(230,204,147,.24);background:linear-gradient(90deg,rgba(15,45,40,.92),rgba(29,82,76,.55) 50%,rgba(15,45,40,.92))}
+.mq-track{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.mq .mt{animation-duration:48s}
+.mq:hover .mt{animation-play-state:paused}
+.mq .mt span{padding:0 18px;font-size:clamp(12px,1.15vw,13.5px);line-height:1.35;letter-spacing:.11em;text-transform:uppercase;color:rgba(247,241,227,.92)}
+.mq .mt .ca{font-family:"Aref Ruqaa",serif;font-size:clamp(15px,1.4vw,17px);letter-spacing:0;text-transform:none;color:var(--gold)}
+.mq .mt .ce{font-family:Jost,system-ui,sans-serif;font-style:normal;font-weight:500}
+.mq .mt b{color:var(--gold);font-size:10px;opacity:.75}
+.mq-cta{flex:none;white-space:nowrap;padding:5px 13px;border-radius:99px;border:1px solid rgba(230,204,147,.5);background:rgba(7,18,16,.45);color:var(--gold);font-size:11.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:background .25s,color .25s}
+.mq-cta:hover{background:var(--gold);color:var(--bg)}
+@media(max-width:640px){.mq{padding:8px 12px;gap:10px}.mq-cta{padding:4px 10px;font-size:10.5px}}
+
+/* ===== Compact Aesthetic Countdown Drop Card ===== */
+.drop{padding:clamp(26px,3.6vw,44px) clamp(16px,4vw,56px);border-block:0;background:radial-gradient(60% 100% at 50% 50%,rgba(29,82,76,.22),transparent 75%)}
+.drop-card{max-width:1180px;margin:0 auto;padding:clamp(20px,2.8vw,32px) clamp(18px,3.2vw,36px);border:1px solid rgba(230,204,147,.28);border-radius:16px;background:radial-gradient(75% 130% at 92% 45%,rgba(230,204,147,.12),transparent 62%),linear-gradient(155deg,rgba(247,241,227,.07),rgba(15,45,40,.52) 55%,rgba(7,18,16,.68));box-shadow:inset 0 1px 0 rgba(246,226,180,.2),0 20px 44px rgba(0,0,0,.32)}
+.drop .dr{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(18px,4vw,48px);align-items:center}
+.drop-eyb{display:inline-block;margin-bottom:8px;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);opacity:.9}
+.drop h2{font:500 clamp(22px,2.6vw,34px)/1.16 "Bodoni Moda",serif}
+.drop p{max-width:44ch;margin:10px 0 18px;opacity:.82;font-size:14px;line-height:1.55}
+.drop-btn{padding:9px 22px;font-size:12.5px}
+.drop .cd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.drop .cd>div{display:grid;justify-items:center;gap:4px;padding:10px 6px;border:1px solid rgba(230,204,147,.34);border-radius:10px;background:rgba(7,18,16,.44);box-shadow:inset 0 1px 0 rgba(246,226,180,.14)}
+.drop .cd b{font:400 clamp(20px,2.4vw,30px)/1 Italiana,"Bodoni Moda",serif;color:var(--ivory);font-variant-numeric:tabular-nums}
+.drop .cd span{font-size:9.5px;letter-spacing:.18em;padding-left:.18em;text-transform:uppercase;color:var(--gold);opacity:.9}
+.drop .cdn{margin:10px 0 0;font-size:11.5px;opacity:.58;text-align:center}
+@media(max-width:800px){.drop .dr{grid-template-columns:1fr;text-align:center}.drop p{margin-inline:auto}.drop-btn{margin-bottom:2px}}
+
+/* ===== Discount Badge on Product Cards ===== */
+.card-media{position:relative}
+.card-badge{position:absolute;top:10px;left:10px;z-index:6;padding:3px 9px;border-radius:99px;background:rgba(7,18,16,.84);border:1px solid rgba(230,204,147,.62);color:var(--gold);font:600 11px/1.2 Jost,sans-serif;letter-spacing:.06em;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+@media(max-width:640px){.card-badge{top:6px;left:6px;padding:2px 7px;font-size:10px}}
+
+/* ===== 2-Column Mobile Panjabi Grid & Compact Mobile Cards ===== */
+@media(max-width:760px){
+  .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}
+  #collection .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px;overflow:visible;padding:18px 0 6px;margin-top:0}
+  #collection .card{flex:none;width:100%}
+  #collection .arr{display:none}
+  .mr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+  .mr a{width:100%}
+}
+@media(max-width:640px){
+  .card h3{font-size:15.5px;line-height:1.25;margin-top:10px}
+  .card p{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .sz{flex-wrap:wrap;gap:4px;margin:8px 0 10px}
+  .card .sz button{min-width:28px;height:28px;padding:0 6px;font-size:11px}
+  .card .pr{flex-direction:column;align-items:stretch;gap:8px}
+  .card .pr b{font-size:15px}
+  .card .price-old{font-size:11px}
+  .card .add{width:100%;padding:9px 10px;font-size:12px;text-align:center}
+  .card .stock-tag{font-size:11px}
+}
+
+/* ===== Cart Drawer Touch Targets & Mobile Shop UX ===== */
+.q button{width:34px;height:34px;font-size:16px;display:inline-flex;align-items:center;justify-content:center}
+#cart .ch button{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+@media(max-width:720px){
+  .shop-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .shop-cats::-webkit-scrollbar{display:none}
+  .shop-chip{flex:none;white-space:nowrap;padding:7px 14px}
+  .shop-search,.shop-sort{font-size:16px}
+}
+
+/* ===== Checkout Coupon Box ===== */
+.ck-coupon-box{margin:14px 0;padding-top:14px;border-top:1px solid var(--line)}
+.ck-coupon-lbl{display:block;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);opacity:.9;margin-bottom:8px}
+.ck-coupon-row{display:flex;gap:8px;align-items:stretch}
+.ck-coupon-in{flex:1;min-width:0;padding:10px 13px;border-radius:8px;border:1px solid var(--line);background:rgba(240,233,216,.04);color:var(--ivory);font-size:16px;letter-spacing:.05em;transition:border-color .22s,box-shadow .22s}
+.ck-coupon-in:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,194,143,.16)}
+.ck-coupon-in:disabled{opacity:.65}
+.ck-coupon-btn{flex:none;padding:10px 16px;font-size:13px;white-space:nowrap}
+.ck-coupon-err{color:#e6b3a4;font-size:12.5px;margin-top:7px}
+.ck-coupon-ok{color:#34d399;font-size:12.5px;margin-top:7px}

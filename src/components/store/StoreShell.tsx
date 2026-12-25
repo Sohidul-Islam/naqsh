@@ -23,6 +23,7 @@ export function StoreShell({
 
   const [headerHidden, setHeaderHidden] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
+  const [mobMenuOpen, setMobMenuOpen] = useState(false);
   const [careerStatus, setCareerStatus] = useState("");
   const [introState, setIntroState] = useState<"show" | "done" | "gone">("gone");
   const progRef = useRef<HTMLDivElement>(null);
@@ -192,11 +193,16 @@ export function StoreShell({
       if (e.key === "Escape") {
         if (isOpen) closeCart();
         if (careerOpen) setCareerOpen(false);
+        if (mobMenuOpen) setMobMenuOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, careerOpen, closeCart]);
+  }, [isOpen, careerOpen, mobMenuOpen, closeCart]);
+
+  useEffect(() => {
+    setMobMenuOpen(false);
+  }, [pathname]);
 
   const handleCareerSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -283,10 +289,20 @@ export function StoreShell({
         </Link>
         <nav className="pill" aria-label="Main">
           <Link href="/#eid">Eid-ul-Fitr</Link>
-          <Link href="/shop">Shop</Link>
+          <Link
+            href="/shop"
+            className={pathname === "/shop" || pathname.startsWith("/category") ? "active" : ""}
+          >
+            Shop
+          </Link>
           <Link href="/#reviews">Reviews</Link>
           <Link href="/#story">Our Story</Link>
-          <Link href="/track-order">Track</Link>
+          <Link
+            href="/track-order"
+            className={pathname.startsWith("/track-order") ? "active" : ""}
+          >
+            Track
+          </Link>
         </nav>
         <span className="sec">
           <svg
@@ -303,16 +319,55 @@ export function StoreShell({
           </svg>
           Secure checkout
         </span>
-        <button
-          className="bag"
-          id="bagBtn"
-          type="button"
-          onClick={openCart}
-          aria-label="Open shopping bag"
-        >
-          Bag (<span id="n">{count}</span>)
-        </button>
+        <div className="hdr-actions">
+          <button
+            className="bag"
+            id="bagBtn"
+            type="button"
+            onClick={openCart}
+            aria-label="Open shopping bag"
+          >
+            Bag (<span id="n">{count}</span>)
+          </button>
+          <button
+            className={`mob-menu-btn ${mobMenuOpen ? "open" : ""}`}
+            type="button"
+            aria-label={mobMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobMenuOpen}
+            onClick={() => setMobMenuOpen((v) => !v)}
+          >
+            <span />
+            <span />
+          </button>
+        </div>
       </header>
+
+      <div
+        className={`mob-nav-ov ${mobMenuOpen ? "open" : ""}`}
+        onClick={() => setMobMenuOpen(false)}
+        aria-hidden="true"
+      />
+      <nav
+        className={`mob-nav ${mobMenuOpen ? "open" : ""}`}
+        aria-label="Mobile Navigation"
+        aria-hidden={!mobMenuOpen}
+      >
+        <Link href="/" onClick={() => setMobMenuOpen(false)}>Home</Link>
+        <Link href="/shop" onClick={() => setMobMenuOpen(false)}>Shop Collection</Link>
+        <Link href="/track-order" onClick={() => setMobMenuOpen(false)}>Track Order</Link>
+        <Link href="/#eid" onClick={() => setMobMenuOpen(false)}>Eid-ul-Fitr 2027</Link>
+        <Link href="/#reviews" onClick={() => setMobMenuOpen(false)}>Reviews</Link>
+        <Link href="/#story" onClick={() => setMobMenuOpen(false)}>Our Story</Link>
+        <a
+          className="mob-nav-wa"
+          href={`https://wa.me/${settings.contact.whatsapp}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => setMobMenuOpen(false)}
+        >
+          WhatsApp Support · {settings.contact.phone}
+        </a>
+      </nav>
 
       <main id="top">{children}</main>
 

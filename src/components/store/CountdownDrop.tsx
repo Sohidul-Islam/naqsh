@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import type { BannerDTO } from "@/lib/types";
-import { Ornament } from "./BrandSvgs";
 
 export function CountdownDrop({
   targetIso,
@@ -35,39 +34,41 @@ export function CountdownDrop({
   }, [targetIso]);
 
   return (
-    <section className="drop" id="drop">
-      <div className="dr">
-        <div className="dl">
-          <Ornament />
-          <h2>{dropBanner?.title || "Order now before stock out!"}</h2>
-          <p>
-            {dropBanner?.description ||
-              "The Eid-ul-Fitr 2027 Collection is here. Choose your Panjabi, pick your size and place your order today."}
-          </p>
-          <Link className="btn gold" href={dropBanner?.ctaLink || "#collection"}>
-            {dropBanner?.ctaText || "Shop the collection"}
-          </Link>
-        </div>
-        <div className="dc">
-          <div className="cd" role="timer" aria-label="Time left until Eid-ul-Fitr">
-            <div>
-              <b id="cd-d">{timeLeft.d}</b>
-              <span>Days</span>
-            </div>
-            <div>
-              <b id="cd-h">{timeLeft.h}</b>
-              <span>Hours</span>
-            </div>
-            <div>
-              <b id="cd-m">{timeLeft.m}</b>
-              <span>Minutes</span>
-            </div>
-            <div>
-              <b id="cd-s">{timeLeft.s}</b>
-              <span>Seconds</span>
-            </div>
+    <section className="drop" id="drop" aria-label="Collection release announcement">
+      <div className="drop-card">
+        <div className="dr">
+          <div className="dl">
+            <span className="drop-eyb">Limited Seasonal Drop</span>
+            <h2>{dropBanner?.title || "Order now before stock out!"}</h2>
+            <p>
+              {dropBanner?.description ||
+                "The Eid-ul-Fitr 2027 Collection is here. Choose your Panjabi, pick your size and place your order today."}
+            </p>
+            <Link className="btn gold drop-btn" href={dropBanner?.ctaLink || "/shop"}>
+              {dropBanner?.ctaText || "Shop the collection"}
+            </Link>
           </div>
-          <p className="cdn">{countdownNote}</p>
+          <div className="dc">
+            <div className="cd" role="timer" aria-label="Time left until Eid-ul-Fitr">
+              <div>
+                <b id="cd-d">{timeLeft.d}</b>
+                <span>Days</span>
+              </div>
+              <div>
+                <b id="cd-h">{timeLeft.h}</b>
+                <span>Hours</span>
+              </div>
+              <div>
+                <b id="cd-m">{timeLeft.m}</b>
+                <span>Mins</span>
+              </div>
+              <div>
+                <b id="cd-s">{timeLeft.s}</b>
+                <span>Secs</span>
+              </div>
+            </div>
+            <p className="cdn">{countdownNote}</p>
+          </div>
         </div>
       </div>
     </section>

@@ -44,6 +44,9 @@ export function ProductCard({ product }: { product: ProductDTO }) {
     product.discountPrice > 0 &&
     product.discountPrice < product.price &&
     selected.priceOverride == null;
+  const discountPct = hasDiscount
+    ? Math.round(((product.price - (product.discountPrice ?? product.price)) / product.price) * 100)
+    : 0;
 
   const stdImg = product.standardImage || "/images/products/classic-green-std.jpg";
   const cutImg = product.cutoutImage;
@@ -68,6 +71,12 @@ export function ProductCard({ product }: { product: ProductDTO }) {
 
   return (
     <article className="card seen">
+      <div className="card-media">
+        {discountPct > 0 && (
+          <span className="card-badge" aria-label={`${discountPct}% discount`}>
+            -{discountPct}%
+          </span>
+        )}
       {cutImg ? (
         <Link
           className="im cut tl"
@@ -108,6 +117,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
           <ArchOutline />
         </Link>
       )}
+      </div>
 
       <h3>
         <Link href={`/product/${product.slug}`}>{product.name}</Link>

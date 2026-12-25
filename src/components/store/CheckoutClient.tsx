@@ -700,27 +700,27 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
                   <div className="op">{formatTaka(item.price * item.qty)}</div>
                 </div>
               ))}
-              <div style={{ margin: "14px 0", paddingTop: 12, borderTop: "1px solid var(--line)" }}>
-                <label htmlFor="c-coupon" style={{ display: "block", fontSize: 12, opacity: 0.7, marginBottom: 6, textTransform: "uppercase", letterSpacing: ".1em" }}>
+              <div className="ck-coupon-box">
+                <label htmlFor="c-coupon" className="ck-coupon-lbl">
                   Coupon code
                 </label>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div className="ck-coupon-row">
                   <input
                     id="c-coupon"
+                    className="ck-coupon-in"
                     placeholder="Enter code"
                     value={couponInput}
                     disabled={Boolean(appliedCoupon)}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                    style={{ flex: 1, minWidth: 0, padding: "8px 12px", background: "rgba(255,255,255,.04)", border: "1px solid var(--line)", color: "inherit" }}
                   />
                   {appliedCoupon ? (
-                    <button type="button" className="btn" onClick={handleRemoveCoupon}>
+                    <button type="button" className="btn ck-coupon-btn" onClick={handleRemoveCoupon}>
                       Remove
                     </button>
                   ) : (
                     <button
                       type="button"
-                      className="btn gold"
+                      className="btn gold ck-coupon-btn"
                       onClick={() => void handleApplyCoupon()}
                       disabled={checkingCoupon}
                     >
@@ -729,10 +729,10 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
                   )}
                 </div>
                 {couponErr && (
-                  <p style={{ color: "#e6b3a4", fontSize: 12, marginTop: 6 }}>{couponErr}</p>
+                  <p className="ck-coupon-err">{couponErr}</p>
                 )}
                 {couponMsg && (
-                  <p style={{ color: "#34d399", fontSize: 12, marginTop: 6 }}>{couponMsg}</p>
+                  <p className="ck-coupon-ok">{couponMsg}</p>
                 )}
               </div>
               <div className="ot">

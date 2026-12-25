@@ -398,6 +398,15 @@ export const settingsUpdateSchema = z.object({
       countdownNote: z.string().trim().max(240),
     })
     .optional(),
+  announcements: z
+    .object({
+      enabled: z.boolean(),
+      items: z.array(z.string().trim().min(1).max(160)).max(12),
+      ctaText: z.string().trim().max(40).default(""),
+      ctaLink: z.string().trim().max(200).default("/shop"),
+      showCountdown: z.boolean().default(true),
+    })
+    .optional(),
   orderStatusConfig: z
     .record(
       z.object({

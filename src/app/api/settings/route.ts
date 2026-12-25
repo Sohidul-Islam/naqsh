@@ -11,6 +11,7 @@ export async function GET() {
         payment: settings.payment,
         contact: settings.contact,
         campaign: settings.campaign,
+        announcements: settings.announcements,
         orderStatusConfig: settings.orderStatusConfig,
       },
     });

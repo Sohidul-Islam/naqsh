@@ -12,11 +12,9 @@ import { getStoreSettings } from "@/services/settingsService";
 
 export const dynamic = "force-dynamic";
 
-const MARQUEE_ITEMS: Array<[string, string]> = [
-  ["\u0639\u064a\u062f \u0645\u0628\u0627\u0631\u0643", "ca"],
-  ["Eid Mubarak", "ce"],
-  ["Bayram\u0131n\u0131z M\u00fcbarek Olsun", "ce"],
-];
+function isArabicText(text: string): boolean {
+  return /[\u0600-\u06FF]/.test(text);
+}
 
 export default async function HomePage() {
   const dbReady = isDatabaseConfigured();
@@ -39,33 +37,48 @@ export default async function HomePage() {
   const heroBanner = banners.find((b) => b.placement === "hero") ?? null;
   const dropBanner = banners.find((b) => b.placement === "drop") ?? null;
 
-  const marqueeRepeated = [
-    ...MARQUEE_ITEMS,
-    ...MARQUEE_ITEMS,
-    ...MARQUEE_ITEMS,
-    ...MARQUEE_ITEMS,
-  ];
+  const rawAnnouncements = settings.announcements?.items?.filter(Boolean) ?? [];
+  const showAnnouncementBar =
+    Boolean(settings.announcements?.enabled) && rawAnnouncements.length > 0;
+  const repeatCount = rawAnnouncements.length > 0
+    ? Math.max(2, Math.ceil(6 / rawAnnouncements.length))
+    : 0;
+  const announcementLoop = Array.from({ length: repeatCount }).flatMap(
+    () => rawAnnouncements
+  );
 
   return (
     <div id="home">
       <HeroSection heroProducts={heroProducts} heroBanner={heroBanner} />
 
-      <div className="mq" aria-hidden="true">
-        <div className="mt">
-          {marqueeRepeated.map(([text, cls], i) => (
-            <React.Fragment key={`a-${i}`}>
-              <span className={cls}>{text}</span>
-              <b>{"\u2726"}</b>
-            </React.Fragment>
-          ))}
-          {marqueeRepeated.map(([text, cls], i) => (
-            <React.Fragment key={`b-${i}`}>
-              <span className={cls}>{text}</span>
-              <b>{"\u2726"}</b>
-            </React.Fragment>
-          ))}
+      {showAnnouncementBar && (
+        <div className="mq" role="region" aria-label="Store announcements">
+          <div className="mq-track">
+            <div className="mt">
+              {announcementLoop.map((text, i) => (
+                <React.Fragment key={`a-${i}`}>
+                  <span className={isArabicText(text) ? "ca" : "ce"}>{text}</span>
+                  <b aria-hidden="true">{"\u2726"}</b>
+                </React.Fragment>
+              ))}
+              {announcementLoop.map((text, i) => (
+                <React.Fragment key={`b-${i}`}>
+                  <span className={isArabicText(text) ? "ca" : "ce"}>{text}</span>
+                  <b aria-hidden="true">{"\u2726"}</b>
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+          {settings.announcements.ctaText && (
+            <Link
+              className="mq-cta"
+              href={settings.announcements.ctaLink || "/shop"}
+            >
+              {settings.announcements.ctaText} &rarr;
+            </Link>
+          )}
         </div>
-      </div>
+      )}
 
       {!dbReady && (
         <div className="db-banner">
@@ -75,11 +88,13 @@ export default async function HomePage() {
         </div>
       )}
 
-      <CountdownDrop
-        targetIso={settings.campaign.eidCountdownIso}
-        countdownNote={settings.campaign.countdownNote}
-        dropBanner={dropBanner}
-      />
+      {settings.announcements?.showCountdown !== false && (
+        <CountdownDrop
+          targetIso={settings.campaign.eidCountdownIso}
+          countdownNote={settings.campaign.countdownNote}
+          dropBanner={dropBanner}
+        />
+      )}
 
       <section id="eid">
         <div className="eid">

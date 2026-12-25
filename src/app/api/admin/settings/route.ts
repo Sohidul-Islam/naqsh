@@ -45,6 +45,7 @@ export async function PATCH(request: NextRequest) {
           }
         : undefined,
       campaign: parsed.data.campaign,
+      announcements: parsed.data.announcements,
       orderStatusConfig: parsed.data.orderStatusConfig
         ? {
             ...current.orderStatusConfig,

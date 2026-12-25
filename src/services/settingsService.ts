@@ -29,6 +29,17 @@ export const DEFAULT_STORE_SETTINGS: StorefrontSettings = {
     countdownNote:
       "Eid-ul-Fitr 2027 is expected around 10 March, subject to moon sighting.",
   },
+  announcements: {
+    enabled: true,
+    items: [
+      "Eid-ul-Fitr 2027 Collection — Now Live",
+      "عيد مبارك · Eid Mubarak",
+      "Inside & Outside Dhaka Express Delivery",
+    ],
+    ctaText: "Shop Now",
+    ctaLink: "/shop",
+    showCountdown: true,
+  },
   orderStatusConfig: {
     pending: {
       label: "Pending",
@@ -85,6 +96,9 @@ async function fetchStoreSettingsFromDb(): Promise<StorefrontSettings> {
     const payment = (map.get("payment") ?? {}) as Partial<StorefrontSettings["payment"]>;
     const contact = (map.get("contact") ?? {}) as Partial<StorefrontSettings["contact"]>;
     const campaign = (map.get("campaign") ?? {}) as Partial<StorefrontSettings["campaign"]>;
+    const announcements = (map.get("announcements") ?? {}) as Partial<
+      StorefrontSettings["announcements"]
+    >;
     const orderStatusConfig = (map.get("orderStatusConfig") ??
       {}) as Partial<StorefrontSettings["orderStatusConfig"]>;
 
@@ -93,6 +107,13 @@ async function fetchStoreSettingsFromDb(): Promise<StorefrontSettings> {
       payment: { ...DEFAULT_STORE_SETTINGS.payment, ...payment },
       contact: { ...DEFAULT_STORE_SETTINGS.contact, ...contact },
       campaign: { ...DEFAULT_STORE_SETTINGS.campaign, ...campaign },
+      announcements: {
+        ...DEFAULT_STORE_SETTINGS.announcements,
+        ...announcements,
+        items: Array.isArray(announcements.items)
+          ? announcements.items.filter((s) => typeof s === "string" && s.trim().length > 0)
+          : DEFAULT_STORE_SETTINGS.announcements.items,
+      },
       orderStatusConfig: {
         ...DEFAULT_STORE_SETTINGS.orderStatusConfig,
         ...orderStatusConfig,
