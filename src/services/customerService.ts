@@ -1,12 +1,12 @@
 import { desc, eq, ilike, or, sql } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { getHttpDb, schema } from "@/db";
 
 export async function listCustomers(options: {
   search?: string;
   page?: number;
   pageSize?: number;
 } = {}) {
-  const db = getDb();
+  const db = getHttpDb();
   const page = Math.max(1, options.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 20));
   const whereClause = options.search?.trim()
@@ -17,30 +17,31 @@ export async function listCustomers(options: {
       )
     : undefined;
 
-  const [countRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(schema.customers)
-    .where(whereClause);
-
-  const rows = await db
-    .select({
-      id: schema.customers.id,
-      name: schema.customers.name,
-      phone: schema.customers.phone,
-      email: schema.customers.email,
-      defaultAddress: schema.customers.defaultAddress,
-      defaultArea: schema.customers.defaultArea,
-      createdAt: schema.customers.createdAt,
-      orderCount: sql<number>`count(${schema.orders.id})::int`,
-      totalSpent: sql<number>`coalesce(sum(case when ${schema.orders.orderStatus} not in ('cancelled', 'returned') then ${schema.orders.totalAmount} else 0 end), 0)::int`,
-    })
-    .from(schema.customers)
-    .leftJoin(schema.orders, eq(schema.customers.id, schema.orders.customerId))
-    .where(whereClause)
-    .groupBy(schema.customers.id)
-    .orderBy(desc(schema.customers.createdAt))
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
+  const [[countRow], rows] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.customers)
+      .where(whereClause),
+    db
+      .select({
+        id: schema.customers.id,
+        name: schema.customers.name,
+        phone: schema.customers.phone,
+        email: schema.customers.email,
+        defaultAddress: schema.customers.defaultAddress,
+        defaultArea: schema.customers.defaultArea,
+        createdAt: schema.customers.createdAt,
+        orderCount: sql<number>`count(${schema.orders.id})::int`,
+        totalSpent: sql<number>`coalesce(sum(case when ${schema.orders.orderStatus} not in ('cancelled', 'returned') then ${schema.orders.totalAmount} else 0 end), 0)::int`,
+      })
+      .from(schema.customers)
+      .leftJoin(schema.orders, eq(schema.customers.id, schema.orders.customerId))
+      .where(whereClause)
+      .groupBy(schema.customers.id)
+      .orderBy(desc(schema.customers.createdAt))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+  ]);
 
   const total = countRow?.count ?? 0;
   return {
@@ -53,7 +54,7 @@ export async function listCustomers(options: {
 }
 
 export async function getCustomerDetail(id: number) {
-  const db = getDb();
+  const db = getHttpDb();
   const [customer] = await db
     .select()
     .from(schema.customers)

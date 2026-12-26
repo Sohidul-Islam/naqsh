@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductDetailClient } from "@/components/store/ProductDetailClient";
 import { formatTaka, getEffectivePrice } from "@/lib/format";
-import { getProductBySlug, listProducts } from "@/services/productService";
+import { getCachedFeaturedProducts, getCachedProductBySlug } from "@/services/productService";
 import { getStoreSettings } from "@/services/settingsService";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -14,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProductBySlug(slug, { publishedOnly: true }).catch(() => null);
+  const product = await getCachedProductBySlug(slug).catch(() => null);
   if (!product) return { title: "Product | NAQSH" };
   const effective = getEffectivePrice(product.price, product.discountPrice);
   return {
@@ -35,13 +35,13 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const [product, settings, relatedRes] = await Promise.all([
-    getProductBySlug(slug, { publishedOnly: true }).catch(() => null),
+    getCachedProductBySlug(slug).catch(() => null),
     getStoreSettings(),
-    listProducts({ publishedOnly: true, sort: "featured", pageSize: 8 }).catch(() => ({
+    getCachedFeaturedProducts().catch(() => ({
       items: [],
       total: 0,
       page: 1,
-      pageSize: 8,
+      pageSize: 20,
       totalPages: 0,
     })),
   ]);

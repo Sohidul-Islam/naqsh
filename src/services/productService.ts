@@ -9,6 +9,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { getDb, getHttpDb, isDatabaseConfigured, schema } from "@/db";
 import type { ProductImageKind } from "@/db/schema";
@@ -320,19 +321,21 @@ export async function listProducts(
       break;
   }
 
-  const [countRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(schema.products)
-    .where(whereClause);
+  const [[countRow], rows] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.products)
+      .where(whereClause),
+    db
+      .select()
+      .from(schema.products)
+      .where(whereClause)
+      .orderBy(...orderByCols)
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+  ]);
 
   const total = countRow?.count ?? 0;
-  const rows = await db
-    .select()
-    .from(schema.products)
-    .where(whereClause)
-    .orderBy(...orderByCols)
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
 
   const items = await hydrateProducts(rows);
   return {
@@ -363,6 +366,38 @@ export const getCachedFeaturedProducts = unstable_cache(
   { revalidate: 60, tags: [CACHE_TAGS.products] }
 );
 
+export async function listCachedStoreProducts(
+  options: ProductQueryOptions = {}
+): Promise<PaginatedResult<ProductDTO>> {
+  const normalized: ProductQueryOptions = {
+    search: options.search?.trim() || undefined,
+    categorySlug: options.categorySlug?.trim() || undefined,
+    minPrice: options.minPrice,
+    maxPrice: options.maxPrice,
+    size: options.size?.trim().toUpperCase() || undefined,
+    inStockOnly: Boolean(options.inStockOnly),
+    featuredOnly: Boolean(options.featuredOnly),
+    sort: options.sort ?? "featured",
+    page: Math.max(1, options.page ?? 1),
+    pageSize: Math.min(100, Math.max(1, options.pageSize ?? 12)),
+    publishedOnly: true,
+  };
+  const cacheKey = JSON.stringify(normalized);
+  return unstable_cache(
+    async () => listProducts(normalized),
+    ["store-products", cacheKey],
+    { revalidate: 60, tags: [CACHE_TAGS.products, CACHE_TAGS.categories] }
+  )();
+}
+
+export const getCachedProductBySlug = cache(async (slug: string) =>
+  unstable_cache(
+    async () => getProductBySlug(slug, { publishedOnly: true }),
+    ["product-by-slug", slug],
+    { revalidate: 60, tags: [CACHE_TAGS.products] }
+  )()
+);
+
 export async function getProductBySlug(
   slug: string,
   options?: { publishedOnly?: boolean }
@@ -384,7 +419,7 @@ export async function getProductBySlug(
 }
 
 export async function getProductById(id: number): Promise<ProductDTO | null> {
-  const db = getDb();
+  const db = getHttpDb();
   const [row] = await db
     .select()
     .from(schema.products)

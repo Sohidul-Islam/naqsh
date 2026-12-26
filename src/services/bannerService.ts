@@ -47,8 +47,11 @@ export async function listBanners(options?: {
   placement?: BannerPlacement;
 }): Promise<BannerDTO[]> {
   if (!isDatabaseConfigured()) return [];
-  if (options?.activeOnly && !options?.placement) {
-    return getCachedActiveBanners();
+  if (options?.activeOnly) {
+    const active = await getCachedActiveBanners();
+    return options.placement
+      ? active.filter((b) => b.placement === options.placement)
+      : active;
   }
   return queryBanners(options);
 }

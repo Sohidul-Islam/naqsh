@@ -10,7 +10,7 @@ import { listBanners } from "@/services/bannerService";
 import { getCachedFeaturedProducts } from "@/services/productService";
 import { getStoreSettings } from "@/services/settingsService";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 function isArabicText(text: string): boolean {
   return /[\u0600-\u06FF]/.test(text);

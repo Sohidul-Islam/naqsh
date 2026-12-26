@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { getDb, getHttpDb, schema } from "@/db";
 import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 
 export type InventoryStockFilter = "all" | "out_of_stock" | "low_stock" | "in_stock";
@@ -10,7 +10,7 @@ export async function listInventory(options: {
   size?: string;
   lowStockOnly?: boolean;
 } = {}) {
-  const db = getDb();
+  const db = getHttpDb();
   const conditions: SQL[] = [];
 
   if (options.search?.trim()) {

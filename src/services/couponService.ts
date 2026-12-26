@@ -56,7 +56,7 @@ export async function listCoupons(options: {
     return { items: [], total: 0, page, pageSize, totalPages: 0 };
   }
 
-  const db = getDb();
+  const db = getHttpDb();
   const conditions: SQL[] = [];
   if (options.isActive !== undefined) {
     conditions.push(eq(schema.coupons.isActive, options.isActive));
@@ -72,20 +72,21 @@ export async function listCoupons(options: {
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-  const [countRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(schema.coupons)
-    .where(whereClause);
+  const [[countRow], rows] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.coupons)
+      .where(whereClause),
+    db
+      .select()
+      .from(schema.coupons)
+      .where(whereClause)
+      .orderBy(desc(schema.coupons.createdAt), desc(schema.coupons.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+  ]);
 
   const total = countRow?.count ?? 0;
-  const rows = await db
-    .select()
-    .from(schema.coupons)
-    .where(whereClause)
-    .orderBy(desc(schema.coupons.createdAt), desc(schema.coupons.id))
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
-
   return {
     items: rows.map(serializeCoupon),
     total,
@@ -96,7 +97,7 @@ export async function listCoupons(options: {
 }
 
 export async function getCouponById(id: number): Promise<CouponDTO | null> {
-  const db = getDb();
+  const db = getHttpDb();
   const [row] = await db
     .select()
     .from(schema.coupons)

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+export const preferredRegion = "sin1";
+
 export const viewport: Viewport = {
   themeColor: "#040b0a",
   width: "device-width",

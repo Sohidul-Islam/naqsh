@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, ilike, or, sql, type SQL } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { getDb, getHttpDb, schema } from "@/db";
 import type { ExpenseCategory } from "@/db/schema";
 import type {
   BusinessExpenseDTO,
@@ -21,7 +21,7 @@ function getRangeStart(range: FinanceRange): Date | null {
 export async function getFinanceSummary(
   range: FinanceRange = "all"
 ): Promise<FinanceSummaryDTO> {
-  const db = getDb();
+  const db = getHttpDb();
   const fromDate = getRangeStart(range);
 
   const orderCond = fromDate ? gte(schema.orders.createdAt, fromDate) : undefined;
@@ -167,7 +167,7 @@ export async function listExpenses(options: {
   page?: number;
   pageSize?: number;
 } = {}): Promise<PaginatedResult<BusinessExpenseDTO>> {
-  const db = getDb();
+  const db = getHttpDb();
   const page = Math.max(1, options.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 25));
   const conditions: SQL[] = [];

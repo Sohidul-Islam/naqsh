@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { listProducts } from "@/services/productService";
+import { listCachedStoreProducts } from "@/services/productService";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const minPrice = rawMin && Number(rawMin) > 0 ? Number(rawMin) : undefined;
     const maxPrice = rawMax && Number(rawMax) > 0 ? Number(rawMax) : undefined;
 
-    const data = await listProducts({
+    const data = await listCachedStoreProducts({
       search: sp.get("search") || undefined,
       categorySlug: sp.get("category") || undefined,
       minPrice,
@@ -33,7 +33,14 @@ export async function GET(request: NextRequest) {
       pageSize: Number(sp.get("pageSize") || 12),
     });
 
-    return NextResponse.json({ ok: true, data });
+    return NextResponse.json(
+      { ok: true, data },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (err) {
     console.error("GET /api/products error:", err);
     return NextResponse.json(

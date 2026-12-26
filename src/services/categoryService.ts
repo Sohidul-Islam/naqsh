@@ -76,7 +76,7 @@ export async function listAdminCategories(options: {
     return { items: [], total: 0, page, pageSize, totalPages: 0 };
   }
 
-  const db = getDb();
+  const db = getHttpDb();
   const conditions: SQL[] = [];
   if (options.isActive !== undefined) {
     conditions.push(eq(schema.categories.isActive, options.isActive));
@@ -93,33 +93,35 @@ export async function listAdminCategories(options: {
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-  const [countRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(schema.categories)
-    .where(whereClause);
+  const [[countRow], rows] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.categories)
+      .where(whereClause),
+    db
+      .select({
+        id: schema.categories.id,
+        name: schema.categories.name,
+        slug: schema.categories.slug,
+        description: schema.categories.description,
+        imageUrl: schema.categories.imageUrl,
+        sortOrder: schema.categories.sortOrder,
+        isActive: schema.categories.isActive,
+        productCount: sql<number>`count(${schema.productCategories.productId})::int`,
+      })
+      .from(schema.categories)
+      .leftJoin(
+        schema.productCategories,
+        eq(schema.categories.id, schema.productCategories.categoryId)
+      )
+      .where(whereClause)
+      .groupBy(schema.categories.id)
+      .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+  ]);
 
   const total = countRow?.count ?? 0;
-  const rows = await db
-    .select({
-      id: schema.categories.id,
-      name: schema.categories.name,
-      slug: schema.categories.slug,
-      description: schema.categories.description,
-      imageUrl: schema.categories.imageUrl,
-      sortOrder: schema.categories.sortOrder,
-      isActive: schema.categories.isActive,
-      productCount: sql<number>`count(${schema.productCategories.productId})::int`,
-    })
-    .from(schema.categories)
-    .leftJoin(
-      schema.productCategories,
-      eq(schema.categories.id, schema.productCategories.categoryId)
-    )
-    .where(whereClause)
-    .groupBy(schema.categories.id)
-    .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name))
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
 
   return {
     items: rows,
@@ -146,17 +148,12 @@ export async function listCategories(options?: {
 
 export async function getCategoryBySlug(slug: string): Promise<CategorySummaryDTO | null> {
   if (!isDatabaseConfigured()) return null;
-  const db = getHttpDb();
-  const [row] = await db
-    .select()
-    .from(schema.categories)
-    .where(and(eq(schema.categories.slug, slug), eq(schema.categories.isActive, true)))
-    .limit(1);
-  return row ?? null;
+  const active = await getCachedActiveCategories();
+  return active.find((c) => c.slug === slug) ?? null;
 }
 
 export async function getCategoryById(id: number): Promise<CategorySummaryDTO | null> {
-  const db = getDb();
+  const db = getHttpDb();
   const [row] = await db
     .select()
     .from(schema.categories)

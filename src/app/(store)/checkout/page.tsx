@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { CheckoutClient } from "@/components/store/CheckoutClient";
 import { getStoreSettings } from "@/services/settingsService";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Checkout | NAQSH",

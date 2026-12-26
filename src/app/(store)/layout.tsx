@@ -3,8 +3,6 @@ import { CartProvider } from "@/components/store/CartProvider";
 import { StoreShell } from "@/components/store/StoreShell";
 import { getStoreSettings } from "@/services/settingsService";
 
-export const dynamic = "force-dynamic";
-
 export default async function StoreLayout({
   children,
 }: {

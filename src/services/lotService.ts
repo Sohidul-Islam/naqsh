@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { getDb, getHttpDb, schema } from "@/db";
 import type { LotStatus } from "@/db/schema";
 import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 import type { PaginatedResult, StockLotDTO, StockLotItemDTO } from "@/lib/types";
@@ -46,7 +46,7 @@ export async function listLots(options: {
     };
   }
 > {
-  const db = getDb();
+  const db = getHttpDb();
   const page = Math.max(1, options.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 20));
   const conditions: SQL[] = [];
@@ -295,7 +295,7 @@ export async function createLot(input: CreateLotInput, adminId: number): Promise
 }
 
 export async function getLotById(id: number): Promise<StockLotDTO | null> {
-  const db = getDb();
+  const db = getHttpDb();
   const [lot] = await db
     .select()
     .from(schema.stockLots)

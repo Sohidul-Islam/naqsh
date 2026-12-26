@@ -1,9 +1,9 @@
 import { asc, desc, eq, gte, sql } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { getHttpDb, schema } from "@/db";
 import { getFinanceSummary } from "./financeService";
 
 export async function getDashboardStats() {
-  const db = getDb();
+  const db = getHttpDb();
   const fourteenDaysAgo = new Date();
   fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 13);
   fourteenDaysAgo.setHours(0, 0, 0, 0);

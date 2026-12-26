@@ -10,7 +10,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { getDb, getHttpDb, schema } from "@/db";
 import type { OrderStatus, PaymentMethod, PaymentStatus, ShippingArea } from "@/db/schema";
 import { CACHE_TAGS, invalidateCacheTag } from "@/lib/cache";
 import {
@@ -422,7 +422,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 }
 
 export async function getOrderById(id: number): Promise<OrderDetailDTO | null> {
-  const db = getDb();
+  const db = getHttpDb();
   const [order] = await db
     .select()
     .from(schema.orders)
@@ -474,7 +474,7 @@ export async function trackOrder(
   orderNumber: string,
   phone: string
 ): Promise<OrderDetailDTO | null> {
-  const db = getDb();
+  const db = getHttpDb();
   const normalizedPhone = normalizeBdPhone(phone);
   const [order] = await db
     .select({ id: schema.orders.id })
@@ -497,7 +497,7 @@ export async function listOrders(options: {
   page?: number;
   pageSize?: number;
 } = {}): Promise<PaginatedResult<typeof schema.orders.$inferSelect>> {
-  const db = getDb();
+  const db = getHttpDb();
   const page = Math.max(1, options.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 20));
   const conditions: SQL[] = [];
@@ -520,19 +520,21 @@ export async function listOrders(options: {
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-  const [countRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(schema.orders)
-    .where(whereClause);
+  const [[countRow], items] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.orders)
+      .where(whereClause),
+    db
+      .select()
+      .from(schema.orders)
+      .where(whereClause)
+      .orderBy(desc(schema.orders.createdAt), desc(schema.orders.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+  ]);
 
   const total = countRow?.count ?? 0;
-  const items = await db
-    .select()
-    .from(schema.orders)
-    .where(whereClause)
-    .orderBy(desc(schema.orders.createdAt), desc(schema.orders.id))
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
 
   return {
     items,

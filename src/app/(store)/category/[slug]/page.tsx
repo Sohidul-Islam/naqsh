@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ShopCatalogClient } from "@/components/store/ShopCatalogClient";
 import { listBanners } from "@/services/bannerService";
 import { getCategoryBySlug, listCategories } from "@/services/categoryService";
-import { listProducts } from "@/services/productService";
+import { listCachedStoreProducts } from "@/services/productService";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +59,7 @@ export default async function CategoryPage({
   const [categories, promoBanners, productsData] = await Promise.all([
     listCategories({ activeOnly: true }).catch(() => []),
     listBanners({ activeOnly: true, placement: "promo" }).catch(() => []),
-    listProducts({
+    listCachedStoreProducts({
       categorySlug: slug,
       search: search || undefined,
       size: size || undefined,
