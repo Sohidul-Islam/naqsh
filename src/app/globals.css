@@ -176,9 +176,11 @@ a.ar{display:block;color:inherit}.card .im{display:block}.card h3 a{text-decorat
 .cd b{font:400 clamp(30px,5vw,58px)/1 Italiana,"Bodoni Moda",serif;color:var(--ivory);font-variant-numeric:tabular-nums}
 .cd span{font-size:11px;letter-spacing:.24em;padding-left:.24em;text-transform:uppercase;color:var(--gold)}
 .drop .cdn{margin:16px 0 0;font-size:13px;opacity:.55}
-.story{background:linear-gradient(180deg,var(--bg) 0,#747860 130px,#747860 calc(100% - 130px),var(--bg) 100%);padding-block:clamp(110px,14vw,190px)}
-.story h2,.story p{color:#eee7ce}.story p{opacity:.92}
-.story .big{width:min(78vw,600px);height:auto;fill:#eee7ce;opacity:.08;font:inherit}
+.story{position:relative;isolation:isolate;border-block:1px solid rgba(230,204,147,.2);background:radial-gradient(44% 42% at 50% 46%,rgba(230,204,147,.16) 0%,transparent 72%),radial-gradient(72% 62% at 50% 50%,rgba(29,82,76,.56) 0%,rgba(15,45,40,.78) 46%,var(--bg) 100%),var(--bg);padding-block:clamp(96px,12vw,164px)}
+.story::before{content:"";position:absolute;inset:clamp(14px,2.4vw,28px);border:1px solid rgba(230,204,147,.18);border-radius:16px;pointer-events:none;z-index:0;background:radial-gradient(60% 40% at 50% 0%,rgba(230,204,147,.07),transparent 65%)}
+.story h2{color:var(--ivory);text-shadow:0 10px 32px rgba(0,0,0,.45)}
+.story p{color:rgba(247,241,227,.84);opacity:1}
+.story .big{width:min(72vw,540px);height:auto;fill:var(--gold);opacity:.07;font:inherit;filter:drop-shadow(0 0 36px rgba(230,204,147,.22))}
 .rv q.bn{font:500 17px/1.85 "Noto Serif Bengali","Hind Siliguri",serif;font-style:normal}.rv span.bn{font-family:"Noto Serif Bengali",serif;font-size:14px}
 .sbuy{display:none}
 @media(max-width:800px){.sbuy{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px clamp(16px,4vw,56px) calc(12px + env(safe-area-inset-bottom,0px));background:rgba(4,11,10,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}.sbuy b{display:block;font:600 18px "Reem Kufi",sans-serif}.sbuy small{opacity:.65}#pdp{padding-bottom:120px}}
