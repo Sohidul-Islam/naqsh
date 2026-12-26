@@ -71,3 +71,24 @@
 .adm-check-row input{accent-color:#d9c28f;width:16px;height:16px}
 .adm-divider{border:0;border-top:1px solid rgba(240,233,216,.1);margin:18px 0}
 .adm-section-title{font:500 18px/1.2 "Bodoni Moda",serif;color:#d9c28f;margin:0 0 14px}
+
+/* ===== Admin Responsive Polish ===== */
+.adm-span-2{grid-column:span 2}
+.adm-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:720px){
+  .adm-span-2{grid-column:auto}
+}
+@media(max-width:640px){
+  .adm-top{padding:10px 14px}
+  .adm-card{padding:14px}
+  .adm-h1{font-size:22px}
+  .adm-toolbar>.adm-input,.adm-toolbar>.adm-select{max-width:100%!important;flex:1 1 100%}
+  .adm-table th,.adm-table td{padding:9px 8px;font-size:13px}
+  .adm-bars{gap:4px;overflow-x:auto}
+  .adm-bar-lbl{font-size:9px}
+}
+@media(max-width:480px){
+  .adm-grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .adm-kpi-val{font-size:20px}
+  .adm-kpi-label{font-size:10.5px}
+}

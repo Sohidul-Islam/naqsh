@@ -335,7 +335,7 @@ export default function AdminLotsPage() {
                 onChange={(e) => setOtherCost(e.target.value)}
               />
             </div>
-            <div className="adm-field" style={{ gridColumn: "span 2" }}>
+            <div className="adm-field adm-span-2">
               <label>Note</label>
               <input
                 className="adm-input"

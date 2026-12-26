@@ -235,7 +235,7 @@ export default function AdminFinancePage() {
                 View Purchase Lots
               </Link>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 145px), 1fr))", gap: 10 }}>
               {(Object.keys(CATEGORY_LABELS) as ExpenseCategory[]).map((cat) => (
                 <div
                   key={cat}

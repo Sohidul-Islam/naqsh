@@ -172,72 +172,26 @@ export function ShopCatalogClient({
         </div>
 
         {promoBanners.length > 0 && (
-          <div
-            style={{
-              display: "grid",
-              gap: 12,
-              marginBottom: 18,
-            }}
-            aria-label="Promotions"
-          >
+          <div className="shop-promo-list" aria-label="Promotions">
             {promoBanners.map((b) => (
-              <div
-                key={b.id}
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 14,
-                  padding: "14px 18px",
-                  borderRadius: 12,
-                  border: "1px solid rgba(217,194,143,.38)",
-                  background:
-                    "linear-gradient(115deg, rgba(16,44,40,.92), rgba(9,26,24,.95))",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 14, flex: "1 1 260px", minWidth: 0 }}>
+              <div key={b.id} className="shop-promo-card">
+                <div className="shop-promo-body">
                   {b.imageUrl && (
                     <img
                       src={b.imageUrl}
                       alt={b.title}
-                      style={{
-                        width: 68,
-                        height: 68,
-                        objectFit: "cover",
-                        borderRadius: 8,
-                        border: "1px solid rgba(217,194,143,.28)",
-                        flexShrink: 0,
-                      }}
+                      className="shop-promo-img"
                     />
                   )}
-                  <div style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontFamily: '"Bodoni Moda", serif',
-                        fontSize: 18,
-                        color: "#d9c28f",
-                        lineHeight: 1.2,
-                      }}
-                    >
-                      {b.title}
-                    </div>
+                  <div className="shop-promo-text">
+                    <div className="shop-promo-title">{b.title}</div>
                     {(b.subtitle || b.description) && (
-                      <p
-                        style={{
-                          margin: "4px 0 0",
-                          fontSize: 13,
-                          color: "rgba(240,233,216,.78)",
-                          lineHeight: 1.4,
-                        }}
-                      >
-                        {b.subtitle || b.description}
-                      </p>
+                      <p className="shop-promo-sub">{b.subtitle || b.description}</p>
                     )}
                   </div>
                 </div>
                 {b.ctaText && b.ctaLink && (
-                  <Link href={b.ctaLink} className="btn gold" style={{ padding: "8px 16px", fontSize: 13 }}>
+                  <Link href={b.ctaLink} className="btn gold shop-promo-cta">
                     {b.ctaText}
                   </Link>
                 )}

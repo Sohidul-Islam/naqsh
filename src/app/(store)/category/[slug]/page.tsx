@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopCatalogClient } from "@/components/store/ShopCatalogClient";
+import { listBanners } from "@/services/bannerService";
 import { getCategoryBySlug, listCategories } from "@/services/categoryService";
 import { listProducts } from "@/services/productService";
 
@@ -55,8 +56,9 @@ export default async function CategoryPage({
       : "featured";
   const page = Math.max(1, Number(sp.page || 1));
 
-  const [categories, productsData] = await Promise.all([
+  const [categories, promoBanners, productsData] = await Promise.all([
     listCategories({ activeOnly: true }).catch(() => []),
+    listBanners({ activeOnly: true, placement: "promo" }).catch(() => []),
     listProducts({
       categorySlug: slug,
       search: search || undefined,
@@ -84,6 +86,7 @@ export default async function CategoryPage({
         category.description || `Explore ${category.name} designs by NAQSH.`
       }
       categories={categories}
+      promoBanners={promoBanners}
       activeCategorySlug={slug}
       initialSearch={search}
       initialSort={sort}

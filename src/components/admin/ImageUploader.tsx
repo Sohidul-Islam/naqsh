@@ -57,7 +57,7 @@ export function ImageUploader({
           <input
             type="text"
             className="adm-input"
-            style={{ flex: 1, minWidth: 180 }}
+            style={{ flex: "1 1 160px", minWidth: 0 }}
             value={value}
             placeholder={placeholder}
             onChange={(e) => onChange(e.target.value)}
