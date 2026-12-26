@@ -441,3 +441,4 @@ export async function deleteLot(lotId: number): Promise<boolean> {
     .returning({ id: schema.stockLots.id });
   return deleted.length > 0;
 }
+

@@ -260,3 +260,4 @@ export async function deleteExpense(id: number): Promise<boolean> {
     .returning({ id: schema.businessExpenses.id });
   return deleted.length > 0;
 }
+
