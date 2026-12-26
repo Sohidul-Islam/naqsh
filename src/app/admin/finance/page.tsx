@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ExpenseCategory } from "@/db/schema";
+import { BrandLoader } from "@/components/BrandLoader";
 import { formatDateTime, formatTaka } from "@/lib/format";
 import type { BusinessExpenseDTO, FinanceSummaryDTO } from "@/lib/types";
 
@@ -157,7 +158,7 @@ export default function AdminFinancePage() {
       {success && <div className="adm-alert ok">{success}</div>}
 
       {loading && !summary ? (
-        <p style={{ opacity: 0.7 }}>Calculating profit &amp; loss...</p>
+        <BrandLoader variant="section" label="Calculating profit & loss" />
       ) : summary ? (
         <>
           <div className="adm-grid-kpi">

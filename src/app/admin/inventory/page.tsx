@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { BrandLoader } from "@/components/BrandLoader";
 import { formatDateTime, formatTaka } from "@/lib/format";
 
 type StockFilter = "all" | "out_of_stock" | "low_stock" | "in_stock";
@@ -293,7 +294,7 @@ function InventoryContent() {
         </form>
 
         {loading ? (
-          <p style={{ opacity: 0.7 }}>Loading inventory...</p>
+          <BrandLoader variant="compact" label="Loading inventory" />
         ) : variants.length === 0 ? (
           <p style={{ opacity: 0.7, padding: "12px 0" }}>
             No variants match this filter.
@@ -581,7 +582,7 @@ function InventoryContent() {
 
 export default function AdminInventoryPage() {
   return (
-    <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading inventory...</p>}>
+    <Suspense fallback={<BrandLoader variant="section" label="Loading inventory" />}>
       <InventoryContent />
     </Suspense>
   );

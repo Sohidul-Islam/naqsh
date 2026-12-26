@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import type { LotStatus } from "@/db/schema";
+import { BrandLoader } from "@/components/BrandLoader";
 import { formatDateTime, formatTaka } from "@/lib/format";
 import type { StockLotDTO } from "@/lib/types";
 
@@ -527,7 +528,7 @@ export default function AdminLotsPage() {
         </div>
 
         {loading ? (
-          <p style={{ opacity: 0.7 }}>Loading lots...</p>
+          <BrandLoader variant="compact" label="Loading lots" />
         ) : lots.length === 0 ? (
           <p style={{ opacity: 0.65, padding: "12px 0" }}>
             No purchase lots recorded yet. Click &ldquo;New Purchase Lot&rdquo; to add one.

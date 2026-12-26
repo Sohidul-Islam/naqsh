@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import type { BannerPlacement } from "@/db/schema";
+import { BrandLoader } from "@/components/BrandLoader";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { ActiveBadge } from "@/components/admin/StatusBadge";
@@ -141,7 +142,7 @@ export default function AdminBannersPage() {
         <div className="adm-card">
           <h2 className="adm-section-title">All Banners</h2>
           {loading ? (
-            <p style={{ opacity: 0.7 }}>Loading...</p>
+            <BrandLoader variant="compact" label="Loading banners" />
           ) : banners.length === 0 ? (
             <p style={{ opacity: 0.7 }}>No banners yet.</p>
           ) : (

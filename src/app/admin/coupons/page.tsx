@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { BrandLoader } from "@/components/BrandLoader";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ActiveBadge } from "@/components/admin/StatusBadge";
 import { formatDateTime, formatTaka } from "@/lib/format";
@@ -207,7 +208,7 @@ export default function AdminCouponsPage() {
           </form>
 
           {loading ? (
-            <p style={{ opacity: 0.7 }}>Loading coupons...</p>
+            <BrandLoader variant="compact" label="Loading coupons" />
           ) : !data || data.items.length === 0 ? (
             <p style={{ opacity: 0.7 }}>No coupons found.</p>
           ) : (

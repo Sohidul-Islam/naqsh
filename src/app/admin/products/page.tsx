@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { BrandLoader } from "@/components/BrandLoader";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ActiveBadge } from "@/components/admin/StatusBadge";
 import { formatTaka } from "@/lib/format";
@@ -157,7 +158,7 @@ export default function AdminProductsPage() {
         </form>
 
         {loading ? (
-          <p style={{ opacity: 0.7 }}>Loading products...</p>
+          <BrandLoader variant="compact" label="Loading products" />
         ) : !data || data.items.length === 0 ? (
           <p style={{ opacity: 0.7 }}>No products found.</p>
         ) : (

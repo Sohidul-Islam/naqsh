@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/db/schema";
+import { BrandLoader } from "@/components/BrandLoader";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/StatusBadge";
 import {
   ORDER_STATUSES,
@@ -131,7 +132,7 @@ export default function AdminOrdersPage() {
         </form>
 
         {loading ? (
-          <p style={{ opacity: 0.7 }}>Loading orders...</p>
+          <BrandLoader variant="compact" label="Loading orders" />
         ) : !data || data.items.length === 0 ? (
           <p style={{ opacity: 0.7 }}>No orders found.</p>
         ) : (

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { BrandLoader } from "@/components/BrandLoader";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { ActiveBadge } from "@/components/admin/StatusBadge";
@@ -181,7 +182,7 @@ export default function AdminCategoriesPage() {
             </button>
           </form>
           {loading ? (
-            <p style={{ opacity: 0.7 }}>Loading...</p>
+            <BrandLoader variant="compact" label="Loading categories" />
           ) : categories.length === 0 ? (
             <p style={{ opacity: 0.7 }}>No categories found.</p>
           ) : (

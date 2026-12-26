@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import type { OrderStatus } from "@/db/schema";
+import { BrandLoader } from "@/components/BrandLoader";
 import { ALLOWED_STATUS_TRANSITIONS, ORDER_STATUSES } from "@/lib/format";
 import type { StorefrontSettings } from "@/lib/types";
 
@@ -70,7 +71,7 @@ export default function AdminOrderStatusesPage() {
     }
   };
 
-  if (loading || !settings) return <p style={{ opacity: 0.7 }}>Loading statuses...</p>;
+  if (loading || !settings) return <BrandLoader variant="section" label="Loading statuses" />;
 
   return (
     <div>

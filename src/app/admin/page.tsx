@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import type { OrderStatus, PaymentStatus } from "@/db/schema";
+import { BrandLoader } from "@/components/BrandLoader";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/StatusBadge";
 import { formatDateTime, formatTaka } from "@/lib/format";
 
@@ -119,7 +120,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   if (loading) {
-    return <p style={{ opacity: 0.7 }}>Loading dashboard overview...</p>;
+    return <BrandLoader variant="section" label="Loading dashboard" />;
   }
 
   if (error || !data) {

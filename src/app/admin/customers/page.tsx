@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ShippingArea } from "@/db/schema";
+import { BrandLoader } from "@/components/BrandLoader";
 import { OrderStatusBadge } from "@/components/admin/StatusBadge";
 import { AREA_LABELS, formatDateTime, formatTaka } from "@/lib/format";
 import type { PaginatedResult } from "@/lib/types";
@@ -104,7 +105,7 @@ export default function AdminCustomersPage() {
         </form>
 
         {loading ? (
-          <p style={{ opacity: 0.7 }}>Loading customers...</p>
+          <BrandLoader variant="compact" label="Loading customers" />
         ) : !data || data.items.length === 0 ? (
           <p style={{ opacity: 0.7 }}>No customers yet.</p>
         ) : (

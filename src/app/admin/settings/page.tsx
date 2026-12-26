@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { BrandLoader } from "@/components/BrandLoader";
 import type { StorefrontSettings } from "@/lib/types";
 
 export default function AdminSettingsPage() {
@@ -72,7 +73,7 @@ export default function AdminSettingsPage() {
     }
   };
 
-  if (loading || !settings) return <p style={{ opacity: 0.7 }}>Loading settings...</p>;
+  if (loading || !settings) return <BrandLoader variant="section" label="Loading settings" />;
 
   return (
     <div>

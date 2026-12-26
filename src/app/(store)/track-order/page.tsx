@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
+import { BrandLoader } from "@/components/BrandLoader";
 import { TrackOrderClient } from "@/components/store/TrackOrderClient";
 
 export const dynamic = "force-dynamic";
@@ -12,11 +13,7 @@ export const metadata: Metadata = {
 export default function TrackOrderPage() {
   return (
     <Suspense
-      fallback={
-        <div className="track-page" style={{ textAlign: "center" }}>
-          Loading order tracker...
-        </div>
-      }
+      fallback={<BrandLoader variant="section" label="Loading order tracker" />}
     >
       <TrackOrderClient />
     </Suspense>

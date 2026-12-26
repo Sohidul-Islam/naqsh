@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { OrderStatus, PaymentStatus, ShippingArea } from "@/db/schema";
+import { BrandLoader } from "@/components/BrandLoader";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/StatusBadge";
 import {
   ALLOWED_STATUS_TRANSITIONS,
@@ -217,7 +218,7 @@ export default function AdminOrderDetailPage() {
     }
   };
 
-  if (loading) return <p style={{ opacity: 0.7 }}>Loading order...</p>;
+  if (loading) return <BrandLoader variant="section" label="Loading order" />;
   if (!order) return <div className="adm-alert err">{error || "Order not found."}</div>;
 
   const payment = order.payments[0];
