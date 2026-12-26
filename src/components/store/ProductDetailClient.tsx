@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { MessageCircle, Ruler, ShoppingCart } from "lucide-react";
 import { formatTaka, getEffectivePrice } from "@/lib/format";
 import type { ProductDTO, StorefrontSettings } from "@/lib/types";
 import { ArchOutline, BagIcon, Ornament } from "./BrandSvgs";
@@ -33,6 +34,7 @@ export function ProductDetailClient({
     defaultVariant?.id ?? 0
   );
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
   const galleryImages = product.images.filter((i) => i.kind !== "hd");
   const initialImg =
@@ -191,6 +193,18 @@ export function ProductDetailClient({
               </p>
             )}
 
+            <div className="sz-head">
+              <span className="sz-lbl">Select size</span>
+              <button
+                type="button"
+                className="sg-btn"
+                onClick={() => setSizeGuideOpen(true)}
+              >
+                <Ruler size={14} aria-hidden="true" />
+                <span>Size Guide</span>
+              </button>
+            </div>
+
             <div className="sz" role="group" aria-label="Size">
               {activeVariants.map((v) => (
                 <button
@@ -242,7 +256,14 @@ export function ProductDetailClient({
                 disabled={!selected || selected.stockQty <= 0}
                 onClick={() => handleAddToBag(false)}
               >
-                {!selected || selected.stockQty <= 0 ? "Out of stock" : "Add to bag"}
+                {!selected || selected.stockQty <= 0 ? (
+                  "Out of stock"
+                ) : (
+                  <>
+                    <ShoppingCart size={15} aria-hidden="true" />
+                    <span>Add to Cart</span>
+                  </>
+                )}
               </button>
               <button
                 className="btn"
@@ -253,6 +274,20 @@ export function ProductDetailClient({
                 Buy it now
               </button>
             </div>
+
+            {settings.contact.whatsapp && (
+              <a
+                className="pdp-wa"
+                href={`https://wa.me/${settings.contact.whatsapp}?text=${encodeURIComponent(
+                  `Assalamu Alaikum NAQSH, I have a question about ${product.name}${selected ? ` (Size ${selected.size}, ${formatTaka(effectivePrice)})` : ""}.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={15} aria-hidden="true" />
+                <span>Ask on WhatsApp about this Panjabi</span>
+              </a>
+            )}
 
             <div className="sbuy">
               <div>
@@ -265,7 +300,14 @@ export function ProductDetailClient({
                 disabled={!selected || selected.stockQty <= 0}
                 onClick={() => handleAddToBag(false)}
               >
-                {!selected || selected.stockQty <= 0 ? "Sold out" : "Add to bag"}
+                {!selected || selected.stockQty <= 0 ? (
+                  "Sold out"
+                ) : (
+                  <>
+                    <ShoppingCart size={14} aria-hidden="true" />
+                    <span>Add to Cart</span>
+                  </>
+                )}
               </button>
             </div>
 
@@ -341,6 +383,70 @@ export function ProductDetailClient({
         isOpen={zoomOpen}
         onClose={() => setZoomOpen(false)}
       />
+
+      {sizeGuideOpen && (
+        <div
+          className="sg-ov"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Panjabi Size Guide"
+          onClick={() => setSizeGuideOpen(false)}
+        >
+          <div className="sg-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="cx"
+              aria-label="Close size guide"
+              onClick={() => setSizeGuideOpen(false)}
+            >
+              &times;
+            </button>
+            <h3>Panjabi Size Guide</h3>
+            <p className="sg-note">Measurements in inches (standard Bangladeshi tailored fit).</p>
+            <div className="sg-table-wrap">
+              <table className="sg-table">
+                <thead>
+                  <tr>
+                    <th>Size</th>
+                    <th>Chest</th>
+                    <th>Length</th>
+                    <th>Shoulder</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>M (40)</td>
+                    <td>40&quot;</td>
+                    <td>42&quot;</td>
+                    <td>18&quot;</td>
+                  </tr>
+                  <tr>
+                    <td>L (42)</td>
+                    <td>42&quot;</td>
+                    <td>44&quot;</td>
+                    <td>19&quot;</td>
+                  </tr>
+                  <tr>
+                    <td>XL (44)</td>
+                    <td>44&quot;</td>
+                    <td>45&quot;</td>
+                    <td>20&quot;</td>
+                  </tr>
+                  <tr>
+                    <td>XXL (46)</td>
+                    <td>46&quot;</td>
+                    <td>46&quot;</td>
+                    <td>21&quot;</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="sg-tip">
+              Fit tip: If you are between sizes or prefer a relaxed festive drape, choose one size up.
+            </p>
+          </div>
+        </div>
+      )}
     </article>
   );
 }

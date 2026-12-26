@@ -47,6 +47,14 @@ interface TrackedOrder {
   }>;
 }
 
+const PROGRESS_STEPS: OrderStatus[] = [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+];
+
 export function TrackOrderClient() {
   const sp = useSearchParams();
   const [orderNumber, setOrderNumber] = useState(sp.get("orderNumber") || "");
@@ -167,6 +175,29 @@ export function TrackOrderClient() {
           </div>
 
           <div style={{ marginTop: 22 }}>
+            {order.orderStatus === "cancelled" || order.orderStatus === "returned" ? (
+              <div className="track-alert">
+                This order has been marked as{" "}
+                <strong>{ORDER_STATUS_LABELS[order.orderStatus]}</strong>.
+              </div>
+            ) : (
+              <ol className="track-stepper" aria-label="Order progress">
+                {PROGRESS_STEPS.map((st, idx) => {
+                  const currentIdx = PROGRESS_STEPS.indexOf(order.orderStatus);
+                  const state =
+                    idx < currentIdx ? "done" : idx === currentIdx ? "current" : "todo";
+                  return (
+                    <li key={st} className={`ts-step ${state}`}>
+                      <span className="ts-dot" aria-hidden="true">
+                        {state === "done" ? "\u2713" : idx + 1}
+                      </span>
+                      <span className="ts-lbl">{ORDER_STATUS_LABELS[st]}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+
             <h3 style={{ fontSize: 14, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: 10 }}>
               Items
             </h3>

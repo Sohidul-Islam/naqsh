@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { MessageCircle, ShoppingCart } from "lucide-react";
 import { formatTaka } from "@/lib/format";
 import type { StorefrontSettings } from "@/lib/types";
 import { BagIcon, BrandSvgDefs, Ornament } from "./BrandSvgs";
@@ -325,9 +326,11 @@ export function StoreShell({
             id="bagBtn"
             type="button"
             onClick={openCart}
-            aria-label="Open shopping bag"
+            aria-label="Open shopping cart"
           >
-            Bag (<span id="n">{count}</span>)
+            <ShoppingCart size={15} aria-hidden="true" />
+            <span className="bag-lbl">Cart</span>
+            <span className="cart-cnt" id="n">{count}</span>
           </button>
           <button
             className={`mob-menu-btn ${mobMenuOpen ? "open" : ""}`}
@@ -524,13 +527,13 @@ export function StoreShell({
         id="cart"
         role="dialog"
         aria-modal="true"
-        aria-label="Shopping bag"
+        aria-label="Shopping cart"
         aria-hidden={!isOpen}
       >
         <div className="ch">
           <div className="chl">
-            <BagIcon />
-            <h3>Your bag</h3>
+            <ShoppingCart size={20} aria-hidden="true" style={{ color: "var(--gold)" }} />
+            <h3>Your Cart</h3>
           </div>
           <button id="x" type="button" onClick={closeCart}>
             Close
@@ -578,7 +581,7 @@ export function StoreShell({
           ) : (
             <div className="empty">
               <BagIcon />
-              <p>Your bag is empty.</p>
+              <p>Your cart is empty.</p>
               <p>Choose a Panjabi from the Eid Collection.</p>
             </div>
           )}
@@ -604,6 +607,22 @@ export function StoreShell({
           <p id="msg" />
         </div>
       </aside>
+
+      {/* Floating WhatsApp Support */}
+      {settings.contact.whatsapp && (
+        <a
+          className={`wa-fab${pathname.startsWith("/product/") ? " on-pdp" : ""}`}
+          href={`https://wa.me/${settings.contact.whatsapp}?text=${encodeURIComponent(
+            "Assalamu Alaikum NAQSH, I need help with an order or product."
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat with NAQSH on WhatsApp"
+        >
+          <MessageCircle size={19} aria-hidden="true" />
+          <span className="wa-fab-lbl">WhatsApp</span>
+        </a>
+      )}
     </div>
   );
 }

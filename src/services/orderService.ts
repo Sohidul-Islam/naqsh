@@ -678,7 +678,9 @@ export async function updateOrderStatus(params: {
       .limit(1);
 
     if (!order) throw new Error("Order not found");
-    if (order.orderStatus === params.toStatus) return;
+    if (order.orderStatus === params.toStatus) {
+      throw new Error(`Order is already ${params.toStatus}.`);
+    }
 
     const allowed = ALLOWED_STATUS_TRANSITIONS[order.orderStatus] ?? [];
     if (!params.force && !allowed.includes(params.toStatus)) {
@@ -771,16 +773,48 @@ export async function updateOrderStatus(params: {
       }
     }
 
+    const autoMarkCodPaid =
+      params.toStatus === "delivered" &&
+      order.paymentMethod === "cod" &&
+      order.paymentStatus === "unpaid";
+
     await tx
       .update(schema.orders)
-      .set({ orderStatus: params.toStatus, updatedAt: new Date() })
+      .set({
+        orderStatus: params.toStatus,
+        ...(autoMarkCodPaid ? { paymentStatus: "paid" as PaymentStatus } : {}),
+        updatedAt: new Date(),
+      })
       .where(eq(schema.orders.id, params.orderId));
+
+    if (autoMarkCodPaid) {
+      const [latestPayment] = await tx
+        .select({ id: schema.payments.id })
+        .from(schema.payments)
+        .where(eq(schema.payments.orderId, params.orderId))
+        .orderBy(desc(schema.payments.createdAt))
+        .limit(1);
+      if (latestPayment) {
+        await tx
+          .update(schema.payments)
+          .set({
+            status: "paid",
+            verifiedByAdminId: params.adminId,
+            verifiedAt: new Date(),
+          })
+          .where(eq(schema.payments.id, latestPayment.id));
+      }
+    }
 
     await tx.insert(schema.orderStatusHistory).values({
       orderId: params.orderId,
       fromStatus: order.orderStatus,
       toStatus: params.toStatus,
-      note: params.note || `Updated to ${params.toStatus}`,
+      note:
+        params.note ||
+        (autoMarkCodPaid
+          ? "Updated to delivered (COD payment marked paid)"
+          : `Updated to ${params.toStatus}`),
       changedByAdminId: params.adminId,
     });
   });

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { ShoppingCart } from "lucide-react";
 import { formatTaka, getEffectivePrice } from "@/lib/format";
 import type { ProductDTO } from "@/lib/types";
 import { ArchOutline } from "./BrandSvgs";
@@ -150,7 +151,16 @@ export function ProductCard({ product }: { product: ProductDTO }) {
           disabled={selected.stockQty <= 0}
           onClick={handleAdd}
         >
-          {selected.stockQty <= 0 ? "Sold out" : added ? "Added \u2713" : "Add to bag"}
+          {selected.stockQty <= 0 ? (
+            "Sold out"
+          ) : added ? (
+            "Added \u2713"
+          ) : (
+            <>
+              <ShoppingCart size={13} aria-hidden="true" />
+              <span>Add to Cart</span>
+            </>
+          )}
         </button>
       </div>
       {selected.stockQty <= 0 ? (

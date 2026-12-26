@@ -90,8 +90,17 @@ export default function AdminOrderDetailPage() {
     void load();
   }, [load]);
 
-  const handleStatusUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (!order) return;
+    const allowed = forceTransition
+      ? ORDER_STATUSES
+      : ALLOWED_STATUS_TRANSITIONS[order.orderStatus] ?? [];
+    if (allowed.length > 0 && !allowed.includes(nextStatus)) {
+      setNextStatus(allowed[0]);
+    }
+  }, [order, forceTransition, nextStatus]);
+
+  const applyStatusChange = async (targetStatus: OrderStatus, noteOverride?: string, force = forceTransition) => {
     if (!order) return;
     setError("");
     setSuccess("");
@@ -101,9 +110,9 @@ export default function AdminOrderDetailPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          status: nextStatus,
-          note: statusNote.trim() || undefined,
-          force: forceTransition,
+          status: targetStatus,
+          note: noteOverride?.trim() || undefined,
+          force,
         }),
       });
       const json = (await res.json()) as {
@@ -115,13 +124,21 @@ export default function AdminOrderDetailPage() {
         setError(json.error || "Could not update order status.");
       } else {
         setOrder(json.data);
+        const nextAllowed = ALLOWED_STATUS_TRANSITIONS[json.data.orderStatus] ?? [];
+        setNextStatus(nextAllowed[0] ?? json.data.orderStatus);
+        setNextPaymentStatus(json.data.paymentStatus);
         syncDetailsForm(json.data);
         setStatusNote("");
-        setSuccess("Order status updated.");
+        setSuccess(`Order status updated to ${ORDER_STATUS_LABELS[json.data.orderStatus]}.`);
       }
     } finally {
       setUpdating(false);
     }
+  };
+
+  const handleStatusUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await applyStatusChange(nextStatus, statusNote, forceTransition);
   };
 
   const handleDetailsUpdate = async (e: React.FormEvent) => {
@@ -205,6 +222,22 @@ export default function AdminOrderDetailPage() {
 
   const payment = order.payments[0];
   const allowedNext = ALLOWED_STATUS_TRANSITIONS[order.orderStatus] ?? [];
+  const waPhone = order.customerPhone.replace(/\D/g, "");
+  const waIntl = waPhone.startsWith("88") ? waPhone : `88${waPhone}`;
+  const trackingUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/track-order?orderNumber=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(order.customerPhone)}`
+      : `/track-order?orderNumber=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(order.customerPhone)}`;
+  const waMessage = `Assalamu Alaikum ${order.customerName}, your NAQSH order ${order.orderNumber} status is now: ${ORDER_STATUS_LABELS[order.orderStatus]}. Track here: ${trackingUrl}`;
+  const quickStatusLabels: Partial<Record<OrderStatus, string>> = {
+    confirmed: "Confirm",
+    processing: "Processing",
+    shipped: "Ship",
+    delivered: "Mark Delivered",
+    cancelled: "Cancel",
+    returned: "Mark Returned",
+    pending: "Reopen Pending",
+  };
 
   return (
     <div>
@@ -213,9 +246,24 @@ export default function AdminOrderDetailPage() {
           <h1 className="adm-h1">Order {order.orderNumber}</h1>
           <p className="adm-sub">Placed {formatDateTime(order.createdAt)}</p>
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="adm-no-print" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <OrderStatusBadge status={order.orderStatus} />
           <PaymentStatusBadge status={order.paymentStatus} />
+          <a
+            href={`https://wa.me/${waIntl}?text=${encodeURIComponent(waMessage)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="adm-btn sm"
+          >
+            WhatsApp Customer
+          </a>
+          <button
+            type="button"
+            className="adm-btn sm"
+            onClick={() => window.print()}
+          >
+            Print Invoice
+          </button>
           <Link href="/admin/orders" className="adm-btn sm">
             &larr; Orders
           </Link>
@@ -432,8 +480,23 @@ export default function AdminOrderDetailPage() {
             )}
           </div>
 
-          <div className="adm-card" style={{ marginBottom: 18 }}>
+          <div className="adm-card adm-no-print" style={{ marginBottom: 18 }}>
             <h2 className="adm-section-title">Update Order Status</h2>
+            {allowedNext.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+                {allowedNext.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`adm-btn sm ${s === "delivered" ? "primary" : s === "cancelled" || s === "returned" ? "danger" : ""}`}
+                    disabled={updating}
+                    onClick={() => void applyStatusChange(s, statusNote || undefined, false)}
+                  >
+                    {quickStatusLabels[s] ?? ORDER_STATUS_LABELS[s]}
+                  </button>
+                ))}
+              </div>
+            )}
             <form onSubmit={handleStatusUpdate}>
               <div className="adm-field">
                 <label>Next Status</label>
@@ -479,7 +542,7 @@ export default function AdminOrderDetailPage() {
             </form>
           </div>
 
-          <div className="adm-card">
+          <div className="adm-card adm-no-print">
             <h2 className="adm-section-title">Payment Record</h2>
             <div style={{ fontSize: 14, display: "grid", gap: 6, marginBottom: 14 }}>
               <div>

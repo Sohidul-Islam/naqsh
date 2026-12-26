@@ -83,13 +83,13 @@ export const PAYMENT_METHOD_BRAND_COLORS: Partial<Record<PaymentMethod, string>>
 };
 
 export const ALLOWED_STATUS_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  pending: ["confirmed", "processing", "cancelled"],
-  confirmed: ["processing", "shipped", "cancelled"],
-  processing: ["shipped", "cancelled"],
+  pending: ["confirmed", "processing", "shipped", "delivered", "cancelled"],
+  confirmed: ["processing", "shipped", "delivered", "cancelled"],
+  processing: ["shipped", "delivered", "cancelled"],
   shipped: ["delivered", "returned"],
   delivered: ["returned"],
   cancelled: ["pending"],
-  returned: [],
+  returned: ["pending"],
 };
 
 export const AREA_LABELS: Record<ShippingArea, string> = {

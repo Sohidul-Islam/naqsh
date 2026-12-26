@@ -404,7 +404,7 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
       <article id="checkout">
         <div className="ckempty">
           <BagIcon />
-          <h1>Your bag is empty</h1>
+          <h1>Your cart is empty</h1>
           <p>Choose a Panjabi from the Eid Collection to begin.</p>
           <Link className="btn gold" href="/shop">
             Shop the collection
@@ -759,7 +759,7 @@ export function CheckoutClient({ settings }: { settings: StorefrontSettings }) {
                 </div>
               </div>
               <button type="button" className="lnk" onClick={openCart}>
-                Edit bag
+                Edit cart
               </button>
             </div>
           </details>
